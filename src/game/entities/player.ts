@@ -3264,6 +3264,13 @@ export class Player {
             w.fx.endTrail(a.trail)
             return
           } else {
+            // THE SCISSOR ROUTE: back-held heavy mid-chain calls the
+            // reversal cut (JŪJI GIRI) — back+light retreats, back+heavy
+            // CROSSES. Declared by l2/l3/retreat; neutral/forward heavies
+            // keep h1 → h2 → h3 untouched.
+            if (this.grounded && ax !== 0 && Math.sign(ax) !== this.face && def.chain.includes('scissor')) {
+              next = 'scissor'
+            } else {
             // advance the heavy CHAIN (h1 → h2 → h3) like the light chain;
             // THE SHADOW RONIN SET: chains that declare srOmega (h3's own
             // list, the sr tier) route the next heavy into the OMEGA finish.
@@ -3280,6 +3287,7 @@ export class Player {
                 ? this.combo.pick(tier, { comboHits: w.combo?.hits ?? 0, grounded: this.grounded }, REQUIRES_OF)
                 : null
               if (picked) next = picked
+            }
             }
           }
         }

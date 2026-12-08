@@ -113,6 +113,18 @@ check('scissor → launcher/h2/l5/srVortex exits valid', ['launcher', 'h2', 'l5'
 check('negative control: h1 does NOT chain scissor', !ATTACKS.h1.chain.includes('scissor'))
 check('down+light after scissor routes srVortex (engine rule)', sc!.chain.includes('srVortex') === true)
 
+console.log('7b. back+heavy route contract (player.ts heavy path mirror)')
+// The engine's heavy branch: back-held heavy on a chain that declares
+// scissor routes the reversal cut; the predicate below mirrors it 1:1.
+const backHeavy = (id: string, ax: number, face: number, grounded: boolean): string =>
+  grounded && ax !== 0 && Math.sign(ax) !== face && ATTACKS[id].chain.includes('scissor') ? 'scissor' : 'heavy-chain'
+check('back+heavy after l2 → scissor', backHeavy('l2', -1, 1, true) === 'scissor')
+check('back+heavy after l3 → scissor', backHeavy('l3', -1, 1, true) === 'scissor')
+check('back+heavy after retreat → scissor', backHeavy('retreat', -1, 1, true) === 'scissor')
+check('neutral/forward heavy after l2 keeps h1→h2→h3', backHeavy('l2', 0, 1, true) === 'heavy-chain' && backHeavy('l2', 1, 1, true) === 'heavy-chain' && ATTACKS.l2.chain.some((c) => /^h[123]$/.test(c)))
+check('back+heavy elsewhere keeps the heavy chain (h1)', backHeavy('h1', -1, 1, true) === 'heavy-chain')
+check('scissor does not self-declare (no loop)', !sc!.chain.includes('scissor'))
+
 /* rebuild the guard through makeClip to prove makeClip didn't mutate keys */
 check('makeClip round-trip stable', sc!.clip.name === 'atk_scissor')
 
