@@ -127,6 +127,10 @@ export default function Home() {
   const [touchMode, setTouchMode] = useState(false)
   const [actions, setActions] = useState({ overdrive: false, service: false, execute: false })
   const [gameInput, setGameInput] = useState<GameInput | null>(null)
+  /* The paused-settings "last frame" readout. The presentation is a ref-owned
+   * runtime value, so it is mirrored into state by an effect instead of being
+   * read during render (react-hooks/refs). */
+  const [pausedPresentation, setPausedPresentation] = useState<ReturnType<Game['graphicsPresentation']> | null>(null)
   const canEngage = hydrated && gameInput !== null && !gameError
   const titleMenu = screen === 'title' || screen === 'howto' || screen === 'scores' ||
     (screen === 'arsenal' && arsenalFrom === 'title') || (screen === 'settings' && settingsFrom === 'title')
@@ -340,6 +344,19 @@ export default function Home() {
     // `qualityV` marks the record as post-migration: see parseSettings' note.
     if (!graphicsOptIn.current) setStorageError(!writeStorage(SETTINGS_KEY, JSON.stringify({ ...settings, qualityV: 3 })))
   }, [settings, hydrated])
+
+  /* Mirror the paused "last frame" presentation into state whenever the
+   * settings panel opens from pause (and refresh on preset changes — the
+   * readout follows settings so a preset switch updates path/backingScale).
+   * Reading the ref during render is a react-hooks/refs violation, so the
+   * capture lives here. */
+  useEffect(() => {
+    if (settingsFrom !== 'paused' || !gameRef.current) {
+      setPausedPresentation(null)
+      return
+    }
+    setPausedPresentation(gameRef.current.graphicsPresentation())
+  }, [settingsFrom, settings])
 
   useEffect(() => {
     if (!hydrated) return
@@ -742,13 +759,11 @@ export default function Home() {
                 <p id="quality-hint" className="mt-1 text-xs leading-relaxed text-slate-300">
                   Picking a preset locks the scale target. Adaptive resolution can lower it without changing the preset. Suggested for this device: {QUALITY_NAMES[deviceClass.start]}.
                 </p>
-                {settingsFrom === 'paused' && (() => {
-                  const current = gameRef.current?.graphicsPresentation()
-                  if (!current) return null
-                  return <p data-active-renderer className="mt-2 text-xs text-slate-300" title={current.reason === 'active' ? undefined : current.reason}>
-                    Last frame: {RENDERER_NAMES[current.path]} · {current.backingScale.toFixed(2)}× rendered
+                {settingsFrom === 'paused' && pausedPresentation && (
+                  <p data-active-renderer className="mt-2 text-xs text-slate-300" title={pausedPresentation.reason === 'active' ? undefined : pausedPresentation.reason}>
+                    Last frame: {RENDERER_NAMES[pausedPresentation.path]} · {pausedPresentation.backingScale.toFixed(2)}× rendered
                   </p>
-                })()}
+                )}
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <label htmlFor="adaptive-quality" className="text-xs font-black tracking-widest text-slate-200">ADAPTIVE RESOLUTION</label>
                   <Switch id="adaptive-quality" aria-label="Adaptive resolution" aria-describedby="quality-hint" checked={settings.adaptiveQuality}

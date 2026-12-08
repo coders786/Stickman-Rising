@@ -53,7 +53,7 @@ test('ledger: pins survive a sweep that is over both caps', () => {
 
 test('ledger: a pin is honoured when the surface is re-acquired', () => {
   const l = new CanvasLedger(stubFactory(), { maxSurfaces: 1, maxBytes: 4096, minTrackedBytes: 0 })
-  l.acquire('x', 32, 32).width // unpinned first
+  assert.equal(l.acquire('x', 32, 32).width, 32) // unpinned first
   const pinned = l.acquire('x', 32, 32, 'x', true)
   for (let i = 0; i < 6; i++) l.acquire(`t:${i}`, 32, 32)
   assert.ok(l.list().some((e) => e.key === 'x'), 'a later pin did not protect the surface')
