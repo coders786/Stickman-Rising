@@ -267,7 +267,7 @@ const l2: AttackDef = {
   trail: { start: 0.14, end: 0.33 },
   swingSfx: { t: 0.14, name: 'swing' },
   cancel: 0.31,
-  chain: ['l3', 'h1', 'h2', 'stabs', 'launcher', 'spin', 'retreat'],
+  chain: ['l3', 'h1', 'h2', 'scissor', 'stabs', 'launcher', 'spin', 'retreat'],
   moveX: 130, moveXAt: 0.14,
   grip: 0.9, // kesa from jōdan — both hands on the tsuka through the diagonal
   zArc: 0.5,
@@ -331,7 +331,7 @@ const l3: AttackDef = {
   trail: { start: 0.1, end: 0.33 },
   swingSfx: { t: 0.1, name: 'swing' },
   cancel: 0.33,
-  chain: ['l4', 'h1', 'h2', 'stabs', 'launcher', 'retreat'],
+  chain: ['l4', 'h1', 'h2', 'scissor', 'stabs', 'launcher', 'retreat'],
   moveX: 110, moveXAt: 0.12,
   grip: 0.9,
   zArc: 0.5,
@@ -510,12 +510,117 @@ const retreat: AttackDef = {
   trail: { start: 0.15, end: 0.34 },
   swingSfx: { t: 0.14, name: 'swing' },
   cancel: 0.31,
-  chain: ['l1', 'l2', 'launcher', 'spin', 'srIai'],
+  chain: ['l1', 'l2', 'scissor', 'launcher', 'spin', 'srIai'],
   moveX: -240, moveXAt: 0.05,
   grip: 0.85,
   zArc: 0.45,
   traj: { // retreating riser — the plane crosses depth while stepping back
     a0: 0.7, a1: -0.75, y0: -0.3, y1: 0.25, e0: 0.5, e1: 0.8, band: 48,
+  },
+}
+
+/** SCISSOR CROSS — JŪJI GIRI (十字斬り): the double-hit crossing cut.
+ * Two diagonals on one committed breath: cut 1 falls through the kesa
+ * line (temple → hip), the blade swallows low past the hip, then cut 2
+ * RISES through the gyaku-kesa (hip → temple) — the two lines cross at
+ * chest height and the X is the strike. One multiHit window lands both
+ * passes (re-arm 0.13 ≈ the cross beat). Reached as a chain branch off
+ * kesa (l2), the elbow cut (l3) and the backstep riser (retreat) — every
+ * entry pose is a half of the scissor, so the reversal is the discovery. */
+const scissor: AttackDef = {
+  id: 'scissor', label: 'JUJI GIRI', kind: 'heavy', requires: 'ground',
+  clip: makeClip('atk_scissor', [
+    keyframe(0, GUARD, 'outQuad'),
+    // GAP-1 · anticipation: weight sinks, hips counter-wind AWAY from the
+    // falling diagonal while the blade coils tip-up over the shoulder
+    keyframe(0.05, {
+      rootRot: -0.08, rootY: 2.2,
+      hipR: -0.05, kneeR: -0.5, footR: 0.14,
+      hipL: 0.15, kneeL: -0.38,
+      shR: 1.9, elR: -0.5, wrR: 0.5, // sum ≈ 1.9 → blade up-forward coil
+      shL: 1.5, elL: -0.55,
+      pelvisYaw: -0.18, chestYaw: 0.15,
+    }, 'outQuad'),
+    // ignition 1: apex stillness — the beat before the first blade falls
+    keyframe(0.1, {
+      rootRot: -0.14, spine: -0.06, head: -0.05, rootY: -1.2,
+      shR: 2.2, elR: -0.22, wrR: 0.22, // full jōdan-diagonal chamber
+      shL: 1.75, elL: -0.42,
+    }, 'inOutCubic'),
+    // ignition 1b: explicit full midpoint — the fall slices through the
+    // upper diagonal (keeps the outExpo rip under the continuity budget)
+    keyframe(0.13, {
+      rootRot: 0.1, rootY: 0,
+      shR: 1.55, elR: -0.28, wrR: -0.05, // sum ≈ 1.22 — slicing through
+      shL: 1.25, elL: -0.6,
+      pelvisYaw: 0.06, chestYaw: -0.05,
+    }, 'outQuad'),
+    // CUT 1 — the descending kesa: blade rips down through the diagonal,
+    // hips unwind into the fall (sum ≈ 0.45 → edge slightly past level)
+    keyframe(0.16, {
+      rootRot: 0.34, spine: 0.14, head: -0.2, rootY: 1,
+      hipR: 0.6, kneeR: -0.6, footR: 0.16,
+      hipL: -0.5, kneeL: -0.3,
+      shR: 1.15, elR: -0.35, wrR: -0.35,
+      shL: 0.9, elL: -0.75,
+      pelvisYaw: 0.2, chestYaw: -0.16,
+    }, 'outExpo'),
+    // the SCISSOR CROSS point: blade swallows low past the hip, wrist
+    // loads the reverse — weight drops into the crossing beat
+    keyframe(0.24, {
+      rootRot: 0.28, rootY: 2.5,
+      shR: 0.55, elR: -0.9, wrR: -0.6, // sum ≈ −0.95 → blade low/back
+      shL: 0.5, elL: -1.0,
+      pelvisYaw: 0.24, chestYaw: -0.18,
+    }, 'outCubic'),
+    // ignition 2: re-chambered LOW-left — the second blade arm seats
+    keyframe(0.3, {
+      rootRot: -0.12, rootY: 1.5,
+      hipR: -0.15, kneeR: -0.5,
+      shR: 0.12, elR: -0.78, wrR: 0.12,
+      shL: 0.75, elL: -1.05,
+      pelvisYaw: -0.12, chestYaw: 0.1,
+    }, 'inOutSine'),
+    // ignition 2b: explicit full midpoint — the riser sweeps through level
+    // (keeps the outExpo rip under the 0.72 rad/frame continuity budget)
+    keyframe(0.335, {
+      rootRot: -0.16, rootY: 0.5,
+      shR: 0.85, elR: -0.25, wrR: -0.1, // sum ≈ 0.5 — blade swings past level
+      shL: 1.0, elL: -0.7,
+      pelvisYaw: -0.14, chestYaw: 0.12,
+    }, 'outQuad'),
+    // CUT 2 — the rising gyaku-kesa: everything RISES through the mirror
+    // diagonal (sum ≈ 1.7 → blade up-forward at the crossing height)
+    keyframe(0.37, {
+      rootRot: -0.18, spine: -0.08, head: -0.16, rootY: -1.5,
+      hipR: -0.25, kneeR: -0.4, footR: 0.1,
+      hipL: 0.35, kneeL: -0.32,
+      shR: 1.5, elR: 0.35, wrR: -0.15,
+      shL: 1.2, elL: -0.45,
+      pelvisYaw: -0.16, chestYaw: 0.14,
+    }, 'outExpo'),
+    // GAP-2 · follow-through: the riser carries up past the shoulder and
+    // settles sequentially — hips arrive after the blade
+    keyframe(0.44, {
+      rootRot: -0.1, rootY: -0.5,
+      shR: 1.72, elR: 0.22, wrR: 0.08,
+      shL: 1.0, elL: -0.6,
+      pelvisYaw: -0.08, chestYaw: 0.07,
+    }, 'outCubic'),
+    keyframe(0.55, GUARD, 'inOutCubic'),
+  ]),
+  hit: { start: 0.15, end: 0.4, dmg: 13, stagger: 0.24, kb: 150, kbY: -110, hitstop: 0.055, shake: 0.18, heavy: true, multiHit: 0.13, pad: 7 },
+  trail: { start: 0.13, end: 0.46 },
+  swingSfx: { t: 0.14, name: 'swingHeavy' },
+  cancel: 0.42,
+  chain: ['l1', 'l5', 'launcher', 'h2', 'srVortex'],
+  moveX: 190, moveXAt: 0.15,
+  grip: 1, // the crossing X is always two-handed
+  zArc: 0.55,
+  traj: { // SCISSOR family: the X through depth — falls from behind the
+    // plane to camera-side on cut 1, re-spears reversed on the riser
+    // (stabs convention: one spec, the multiHit re-arms the second pass)
+    a0: -1.35, a1: 1.15, y0: -0.35, y1: 0.3, e0: 0.5, e1: 0.9, band: 48,
   },
 }
 
@@ -1796,7 +1901,7 @@ const slam: AttackDef = {
 
 export const ATTACKS: Record<string, AttackDef> = {
   l1, l2, l3, l4, l5, retreat, spin, stabs,
-  h1, h2, h3, launcher, risingGale, blenderCharge, stormFront,
+  h1, h2, h3, launcher, risingGale, blenderCharge, stormFront, scissor,
   dashSlash, dashHeavy, powerArc, powerSlash, charged, riposte,
   a1, a2, a3, a4, dive, slam,
   /* empty-hand command moves — selected ONLY while sheathed
