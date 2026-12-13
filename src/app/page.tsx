@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Game } from '@/game/game'
+import { Game } from '@/game/game'
 import type { GraphicsDiagnostics } from '@/debug/GraphicsSelfTest'
 import { SWORDS, SWORD_ORDER, SwordId, swordTier, upgradedSword } from '@/game/combat/swords'
 import { DEFAULT_SETTINGS, GameSettings, RunStats, type QualityLevel } from '@/game/core/types'
@@ -26,19 +26,14 @@ import { Swords, Trophy, Play, Settings as SettingsIcon, BookOpen, ChevronRight,
 
 /* ------------------------------------------------------------------ */
 
-/** Warm-start for the engine chunk.
- *
- * Requesting `@/game/game` at module scope means the browser starts
- * downloading + compiling the whole game graph while it is STILL evaluating
- * the page's initial script group (react-dom et al) and hydrating the menu.
- * Previously the import only fired from the boot effect, i.e. serially AFTER
- * hydration — every second of engine compile was dead time the menu spent
- * showing "LOADING GAME CODE". With the warm start that cost overlaps the
- * framework work the menu already has to wait for, so ENGAGE unlocks as soon
- * as hydration completes instead of engine-load + construction afterwards.
- * SSR must never touch the graph, hence the window guard. */
-const ENGINE_WARM: Promise<typeof import('@/game/game')> | null =
-  typeof window !== 'undefined' ? import('@/game/game') : null
+/* The engine is a STATIC import: its chunk group is part of the page's
+ * initial script list, so the browser requests every game module in the
+ * SAME parallel wave as react-dom instead of a serial second round fired
+ * only after the whole initial script group evaluated (a 14-chunk engine
+ * graph that used to start downloading last — that waterfall was the
+ * multi-second gap between the menu appearing and ENGAGE unlocking). The
+ * graph is import-safe on the server: every DOM/Worker/Image/audio entry
+ * point is guarded by typeof checks and instantiated lazily. */
 
 type Screen = 'title' | 'arsenal' | 'howto' | 'scores' | 'settings' | 'preparing' | 'playing' | 'paused' | 'gameover'
 
@@ -187,12 +182,9 @@ export default function Home() {
       }
 
       markBoot('engine-request')
-      // The server-rendered menu doesn't depend on the engine or its art
-      // modules arriving in the initial script group. The request itself was
-      // already fired at module scope (ENGINE_WARM) so the chunk overlapped
-      // hydration; awaiting it here may resolve instantly.
-      const { Game } = await (ENGINE_WARM ?? import('@/game/game'))
-      if (disposed) return
+      // Static import: the engine module is already in the initial script
+      // group — both boot marks land together, and 'engine-module' timing
+      // legitimately reads as ~0 ms (load overlapped the framework wave).
       markBoot('engine-module')
       const canvas = canvasRef.current
       if (!canvas) throw new Error('Missing arena canvas')
