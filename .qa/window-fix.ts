@@ -48,6 +48,15 @@ const SUSPECTS: [string, number, number, number][] = [
   ['omegaPalm', 0.735, 0.49, 0.69],
   ['srOnslaught', 0.520, 0.74, 0.92],
   ['srOmega', 1.000, 0.45, 1.00],
+  // 2026-12-14 pass: the full Shadow Ronin unarmed set whiffs a body at
+  // gap 34 (chain-connect: srIai/srCross/srViper/srOnslaught all 0 dmg) —
+  // their unarmed variants reuse the ARMED windows, which sit after the
+  // fist has already retracted. Peaks from .qa/peak-window.ts.
+  ['srIai', 0.511, 0.61, 0.71],
+  ['srCross', 0.511, 0.61, 0.71],
+  ['srMeteor', 0.065, 0.21, 0.31],
+  ['srVortex', 0.511, 0.72, 0.98],
+  ['srViper', 0.511, 0.61, 0.71],
 ]
 
 console.log('strike          peakT   gap  now   fixed')

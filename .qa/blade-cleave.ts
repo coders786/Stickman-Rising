@@ -19,7 +19,7 @@ export function cleave(attackId: string, count = 5, spacing = 26, gap = 34, dt =
   const enemies: Enemy[] = []
   const w = {
     time: 0, timeScale: 1, arenaMinX: -5000, arenaMaxX: 5000, enemies, input, fx,
-    audio: { play: noop }, cam: { addTrauma: noop },
+    audio: { play: noop }, cam: { addTrauma: noop }, addHitstop: noop,
     hitEnemy: (id: number, _b: unknown, atk: Parameters<typeof resolveEnemyHit>[1]) => {
       const e = enemies.find((x) => x.id === id)!
       return resolveEnemyHit(e, atk, p.face, p.x)
