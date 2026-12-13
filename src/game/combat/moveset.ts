@@ -2419,6 +2419,35 @@ for(const m of Object.values(MOVES)){
 {const m=MOVES.omegaPalm
  m.hit={...m.hit,start:m.clip.dur*.37}}
 
+/* THE SHADOW RONIN SET — same omegaPalm defect, on the long 1.33 s
+ * six-drawing sheets. The compression loop's dur*.46 anchor opens at
+ * .613, but the fist crosses a body standing 34 px away during the DRIVE
+ * drawing (limb peak measured at .511 — see .qa/peak-window.ts), i.e.
+ * BEFORE the window: nothing inside the window ever touches the body and
+ * the 0.08 s opening lookback does not reach the crossing. Measured live
+ * with a frozen body (.qa/chain-connect.ts, gap 34): srIai, srCross,
+ * srVortex, srViper and srOnslaught all dealt 0 damage — the sheathed
+ * stance could not hit a stationary enemy at engagement range. Re-anchor
+ * onto the measured crossing beats; proven by .qa/window-fix.ts at both
+ * 34 px and 48 px standoffs (0 damage → full connect). srMeteor (air
+ * slam) and srOmega (AOE finisher) connect as authored and stay put.
+ * Same defect, same cure, for the long sakuga sheets (swept frozen-body
+ * at gap 34: every window below connects where 0.61-0.71 dealt 0 —
+ * sakugaHammer is excluded on purpose: its overhead arc genuinely never
+ * touches a point-blank body, see the ANTICIPATION_SWEEP note in
+ * player.ts, and the armed cleave keeps the same geometry). */
+for(const [id,start,end] of [
+  ['srIai',.49,.59],['srCross',.49,.59],['srVortex',.49,.59],
+  ['srViper',.49,.59],['srOnslaught',.50,.60],
+  ['sakugaJabCross',.30,.40],['sakugaScorpion',.30,.40],
+  ['sakugaDragon',.77,.87],['sakugaWrath',.49,.59],
+] as const){
+  const m=MOVES[id]
+  if(!m)continue
+  m.hit={...m.hit,start,end}
+  m.cancel=Math.max(m.hit.end+.045,Math.min(m.cancel,m.clip.dur*.82))
+}
+
 /** Unarmed ULT — registered in ATTACKS as `ultPalm`; routed by
  * startUnarmedFinisher (grounded ultimate). Five confirmed contacts × 13
  * damage = the 65-damage finisher, delivered as a flowing string. */

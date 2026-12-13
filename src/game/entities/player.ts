@@ -234,7 +234,7 @@ const SWEPT_EDGE_TAIL = 0.15
  * SWEPT_EDGE_WINDOW of "now" count -- so a hit credited in grace time is
  * still a blade that is genuinely ON the body, just a few frames of clip
  * time after the author's nominal window. */
-const HIT_WINDOW_GRACE = 0.06
+const HIT_WINDOW_GRACE = 0.08
 /** How far back the opening tick of the hit window sweeps, in seconds.
  *
  * This is a DELIBERATE one-frame widening, not a general lookback, and it is
@@ -3178,8 +3178,8 @@ export class Player {
         const opening = !this.sweptEdge.openingDone
         const from = opening ? w.time - ANTICIPATION_SWEEP : Infinity
         const hit = dashCorridor
-          ? bladeHitsBody(e, usePrev, this.prevBlade, curSeg, h.pad ?? 6)
-          : this.sweptEdge.hitsBody(e, w.time, h.pad ?? 6, from)
+          ? bladeHitsBody(e, usePrev, this.prevBlade, curSeg, h.pad ?? 8)
+          : this.sweptEdge.hitsBody(e, w.time, h.pad ?? 8, from)
         if (hit) {
           a.hitMap.set(e.id, animT)
           const result = w.hitEnemy(e.id, this.blade, info)
