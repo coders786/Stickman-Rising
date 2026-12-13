@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shadow Ronin — Complete 22-Movement Sakuga 3D-in-2D Animator (60 FPS Peak)</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #12151a; color: #e7ecf2; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+.header { max-width: 1380px; margin: 0 auto 20px; padding-bottom: 16px; border-bottom: 1px solid #2a313c; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+h1 { margin: 0; font-size: 20px; letter-spacing: 0.04em; }
+.sub { margin: 4px 0 0; font-size: 13px; color: #95a2b3; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+button { background: #252f3d; color: #eef3f8; border: 1px solid #465a7a; border-radius: 6px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+button:hover { background: #344257; }
+button.primary { background: #465a7a; border-color: #6d88b0; }
+button.primary:hover { background: #566e94; }
+button.active { background: #465a7a; border-color: #a6bee2; }
+button.dash-btn { border-color: #8f4756; background: #331c22; color: #ffbeca; }
+button.dash-btn:hover { background: #4b2832; }
+button.dash-btn.active { background: #733443; border-color: #ff9eb1; }
+button.combo-btn { border-color: #8f6338; background: #332417; color: #ffd7a6; }
+button.combo-btn:hover { background: #4a3420; }
+button.combo-btn.active { background: #704924; border-color: #ffbe73; }
+.container { max-width: 1380px; margin: 0 auto; display: grid; gap: 18px; }
+.preview-box { background: #1a1f27; border: 1px solid #2b323e; border-radius: 10px; padding: 16px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
+.preview-wrap { width: 340px; height: 340px; border-radius: 8px; overflow: hidden; border: 1px solid #3c4654; flex-shrink: 0; }
+#previewCanvas { width: 100%; height: 100%; display: block; }
+.preview-controls { display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 300px; }
+.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.label-sm { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8c99aa; margin-right: 4px; }
+.sheet-card { background: #1a1f27; border: 1px solid #2b323e; border-radius: 10px; padding: 16px; }
+.sheet-card.dash-card { border-color: #663541; background: #1e181b; }
+.sheet-card.combo-card { border-color: #6b4c2e; background: #1e1b18; }
+.sheet-card.hidden { display: none; }
+.sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sheet-title { font-size: 15px; font-weight: 700; }
+.tag { display: inline-block; margin-left: 7px; padding: 2px 7px; border-radius: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+.tag.wasd { background: #233f5a; color: #9cd4ff; }
+.tag.crouch { background: #3b2d4a; color: #dfbaff; }
+.tag.jump { background: #223c42; color: #96ecff; }
+.tag.dash { background: #52232f; color: #ffb3bf; }
+.tag.brake { background: #3c294f; color: #d8b8ff; }
+.tag.combo { background: #5a3818; color: #ffd49c; }
+.tag.frames { background: #2a303a; color: #c7d1de; }
+.tag.input { background: #26362c; color: #a7e8be; }
+.sheet-meta { font-size: 12px; color: #8f9cad; margin-top: 3px; }
+.sheet-canvas { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid #3c4654; background: #808080; }
+.kbd-hint { font-size: 11.5px; color: #7e8b9c; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>SHADOW RONIN — COMPLETE 22-MOVEMENT SAKUGA 3D-IN-2D ANIMATOR (60 FPS PEAK)</h1>
+    <p class="sub">Mid-Grey (#808080) · Zero Text on Exports · Unarmed (No Sword) · Hybrid Ground/Body 2-Bone IK + 2-Segment Spine + Catmull-Rom Splines + 5 Sakuga Trail/Smear Engines</p>
+  </div>
+  <div class="toolbar">
+    <button class="primary" id="btnDownloadAll">Download All 22 PNGs (512px Grid)</button>
+    <button id="btnDownloadJson">Download JSON</button>
+    <button id="btnCopyJson">Copy JSON</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="preview-box">
+    <div class="preview-wrap"><canvas id="previewCanvas" width="512" height="512"></canvas></div>
+    <div class="preview-controls">
+      <div class="sheet-title">Live 60 FPS Workbench (512×512 Real-Time · Separate from Clean Exports)</div>
+      <div class="control-row" id="filterBar">
+        <span class="label-sm">Filter:</span>
+        <button class="flt-btn active" data-cat="all">All (22)</button>
+        <button class="flt-btn" data-cat="wasd">Idle &amp; WASD 1–3</button>
+        <button class="flt-btn" data-cat="crouch">Crouch 4–5</button>
+        <button class="flt-btn" data-cat="jump">Jumps &amp; Land 6–9</button>
+        <button class="flt-btn" data-cat="dash">Dashes &amp; Roll 10–14</button>
+        <button class="flt-btn" data-cat="brake">Momentum Breaks 15–18</button>
+        <button class="flt-btn" data-cat="combo">Combo Moves 19–22</button>
+      </div>
+      <div class="control-row" id="previewSelector"></div>
+      <div class="control-row">
+        <span class="label-sm">Transport:</span>
+        <button id="btnPrev">◀ Prev</button>
+        <button id="btnPlayPause" class="active">Pause</button>
+        <button id="btnNext">Next ▶</button>
+        <span class="label-sm" style="margin-left:8px;">Rate:</span>
+        <button class="spd-btn" data-spd="0.25">0.25×</button>
+        <button class="spd-btn" data-spd="0.5">0.5×</button>
+        <button class="spd-btn active" data-spd="1">1.0× (60fps)</button>
+        <button class="spd-btn" data-spd="1.5">1.5×</button>
+      </div>
+      <div class="control-row">
+        <span class="label-sm">FX &amp; Debug:</span>
+        <button id="btnSmears" class="active">Ribbons &amp; Smears: ON</button>
+        <button id="btnGhosts" class="active">Echo &amp; Rim Ghosts: ON</button>
+        <button id="btnOnion">Onion Skin: OFF</button>
+        <button id="btnDebug" class="active">3D IK Rig Debug: ON</button>
+      </div>
+      <div class="sheet-meta" id="previewInfo"></div>
+      <div class="kbd-hint">Keys: [← / →] Step 1/60s Frame · [↑ / ↓] Switch Movement · [Space] Play / Pause</div>
+    </div>
+  </div>
+  <div id="sheetsContainer" class="container" style="margin:0;"></div>
+</div>
+
+<script>
+const d2r = d => d * Math.PI / 180;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const add3 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+const sub3 = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const scale3 = (v, s) => ({ x: v.x * s, y: v.y * s, z: v.z * s });
+const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const len3 = v => Math.hypot(v.x, v.y, v.z);
+const norm3 = v => { const l = len3(v); return l > 1e-6 ? scale3(v, 1 / l) : { x: 0, y: 1, z: 0 }; };
+
+const EASINGS = {
+  linear: t => t,
+  easeIn: t => t * t * t,
+  quadIn: t => t * t,
+  quadOut: t => 1 - (1 - t) * (1 - t),
+  easeInOut: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  sine: t => 0.5 - 0.5 * Math.cos(Math.PI * t),
+  expoOut: t => t === 1 ? 1 : 1 - Math.pow(2, -8 * t),
+  backOut: t => { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+};
+
+function rotateLocal(v, pitchDeg, yawDeg, rollDeg) {
+  const r = d2r(rollDeg || 0), p = d2r(pitchDeg || 0), y = d2r(yawDeg || 0);
+  const cr = Math.cos(r), sr = Math.sin(r);
+  const x1 = v.x, y1 = v.y * cr + v.z * sr, z1 = -v.y * sr + v.z * cr;
+  const cp = Math.cos(p), sp = Math.sin(p);
+  const x2 = x1 * cp - y1 * sp, y2 = x1 * sp + y1 * cp, z2 = z1;
+  const cy = Math.cos(y), sy = Math.sin(y);
+  return { x: x2 * cy - z2 * sy, y: y2, z: x2 * sy + z2 * cy };
+}
+
+function dir3(p, y) {
+  const pr = d2r(p), yr = d2r(y), h = Math.cos(pr);
+  return { x: h * Math.cos(yr), y: Math.sin(pr), z: h * Math.sin(yr) };
+}
+
+const BONES = {
+  lumbar: 52, chest: 58, neck: 17,
+  thigh: 108, shin: 100,
+  upperArm: 68, forearm: 62,
+  footSole: 8, hipHalf: 10, shHalf: 21
+};
+
+const PALETTE = {
+  background: "#808080",
+  silhouette: "#000000",
+  smearCore: "#000000",
+  smearSweep: "#0D1219",
+  smearSteel: "#465A7A",
+  smearGlint: "#7089A8",
+  echoFill: "#141E2B",
+  rimCore: "#101722",
+  rimEdge: "#7690B0"
+};
+
+const PROJECTION = {
+  mode: "weak_perspective_2d_side", focalLength: 900,
+  centerX: 256, centerY: 260, groundY: 446,
+  frameWidth: 512, frameHeight: 512, atlasColumns: 8,
+  fps: 60, frameDurationMs: 1000 / 60, textOverlay: false
+};
+
+function project3(pt) {
+  const sc = PROJECTION.focalLength / (PROJECTION.focalLength - clamp(pt.z, -380, 380));
+  return {
+    x: PROJECTION.centerX + (pt.x - PROJECTION.centerX) * sc,
+    y: PROJECTION.centerY + (pt.y - PROJECTION.centerY) * sc,
+    z: pt.z, sc
+  };
+}
+
+const BASE_KF = {
+  rootX: 246, rootZ: 0, pelvisH: 188,
+  bodyPitch: 8, bodyYaw: 26, bodyRoll: 0,
+  lumbarPitch: 4, lumbarYaw: 2, lumbarRoll: 0,
+  chestPitch: 6, spineTwist: 32, chestRoll: 0,
+  headPitch: -6, headYaw: 10,
+  lFx: 34, lFlift: 0, lFz: -14, lFp: 0, lFyaw: 16,
+  rFx: -38, rFlift: 0, rFz: 16, rFp: 10, rFyaw: 28,
+  lBdx: 34, lBdy: 174, lBdz: -14,
+  rBdx: -38, rBdy: 170, rBdz: 16,
+  lHfwd: 60, lHdown: 22, lHside: -16, lHand: "fist",
+  rHfwd: 32, rHdown: 26, rHside: 20, rHand: "fist"
+};
+
+function kf(t, ease, ov) {
+  return { t, ease: ease || "sine", pose: Object.assign({}, BASE_KF, ov) };
+}
+
+function interpolatePose(kfs, tNorm, loop) {
+  let sIdx = 0;
+  for (let j = 0; j < kfs.length - 1; j++) {
+    if (tNorm >= kfs[j].t && tNorm <= kfs[j + 1].t) { sIdx = j; break; }
+  }
+  const k1 = kfs[sIdx], k2 = kfs[Math.min(kfs.length - 1, sIdx + 1)];
+  const span = Math.max(1e-5, k2.t - k1.t);
+  const rawU = clamp((tNorm - k1.t) / span, 0, 1);
+  const easeName = k2.ease || k1.ease || "sine";
+  const u = (EASINGS[easeName] || EASINGS.sine)(rawU);
+
+  const useSpline = easeName === "spline";
+  let k0 = kfs[Math.max(0, sIdx - 1)];
+  let k3 = kfs[Math.min(kfs.length - 1, sIdx + 2)];
+  if (loop) {
+    const M = kfs.length - 1;
+    if (sIdx === 0) k0 = kfs[M - 1];
+    if (sIdx + 1 === M) k3 = kfs[1];
+  }
+
+  const out = {};
+  for (const key of Object.keys(BASE_KF)) {
+    const v1 = k1.pose[key], v2 = k2.pose[key];
+    if (typeof BASE_KF[key] !== "number") {
+      out[key] = rawU < 0.5 ? v1 : v2;
+    } else if (useSpline) {
+      const v0 = k0.pose[key], v3 = k3.pose[key];
+      const t2 = rawU * rawU, t3 = t2 * rawU;
+      out[key] = 0.5 * (
+        (2 * v1) + (-v0 + v2) * rawU +
+        (2 * v0 - 5 * v1 + 4 * v2 - v3) * t2 +
+        (-v0 + 3 * v1 - 3 * v2 + v3) * t3
+      );
+    } else {
+      out[key] = lerp(v1, v2, u);
+    }
+  }
+  return out;
+}
+
+const SOLVED_CACHE = new Map();
+
+function build60FpsFrames(spec) {
+  const kfs = spec.keyframes, N = spec.frameCount, cols = PROJECTION.atlasColumns;
+  const frames = [];
+  for (let i = 0; i < N; i++) {
+    const tNorm = spec.loop ? (i / N) : (i / (N - 1));
+    const pose = interpolatePose(kfs, tNorm, spec.loop);
+    pose.space = spec.space || "ground";
+    const fx = spec.fx ? spec.fx(i, tNorm, pose, N) : null;
+    const col = i % cols, row = Math.floor(i / cols);
+    frames.push({
+      index: i, col, row,
+      phase: (fx && fx.phase) || (tNorm < 0.25 ? "startup" : tNorm < 0.72 ? "active" : "recover"),
+      durationMs: PROJECTION.frameDurationMs,
+      rect: { x: col * 512, y: row * 512, w: 512, h: 512 },
+      pose,
+      fxList: (fx && fx.fxList) || null,
+      ghosts: (fx && fx.ghosts) || null
+    });
+  }
+
+  let curV = { x: -24, y: 18, z: -8 };
+  const passes = spec.loop ? 2 : 1;
+  for (let pass = 0; pass < passes; pass++) {
+    for (let i = 0; i < N; i++) {
+      const prevIdx = spec.loop ? (i + N - 1) % N : Math.max(0, i - 1);
+      const prev2Idx = spec.loop ? (i + N - 2) % N : Math.max(0, i - 2);
+      const cur = frames[i].pose, prev = frames[prevIdx].pose, prev2 = frames[prev2Idx].pose;
+      const vx = (i === 0 && !spec.loop) ? (frames[1].pose.rootX - cur.rootX) : (cur.rootX - prev.rootX);
+      const prevVx = prev.rootX - prev2.rootX;
+      const ax = (i === 0 && !spec.loop) ? 0 : (vx - prevVx);
+      const vy = (i === 0 && !spec.loop) ? (cur.pelvisH - frames[1].pose.pelvisH) : (prev.pelvisH - cur.pelvisH);
+      const vz = cur.rootZ - prev.rootZ;
+
+      let tx = clamp(-vx * 9.0 - ax * 18.0 - (spec.windX || 22), -72, 62);
+      let ty = clamp(-vy * 7.0 + 18 + Math.sin((i / N) * Math.PI * 2) * 5.5, -56, 52);
+      let tz = clamp(-vz * 5.5 - 8 + Math.cos((i / N) * Math.PI * 2) * 4.5, -46, 46);
+      const mag = Math.hypot(tx, ty);
+      if (mag > 72) { tx = tx / mag * 72; ty = ty / mag * 72; }
+
+      curV = { x: lerp(curV.x, tx, 0.30), y: lerp(curV.y, ty, 0.30), z: lerp(curV.z, tz, 0.30) };
+      if (pass === passes - 1) cur.sashVec = { x: curV.x, y: curV.y, z: curV.z };
+    }
+  }
+  return frames;
+}
+
+function M(id, cat, input, name, loop, space, frameCount, windX, properties, inspiration, keyframes, fx) {
+  const cols = PROJECTION.atlasColumns, rows = Math.ceil(frameCount / cols);
+  const frames = build60FpsFrames({ loop, space, frameCount, windX, keyframes, fx });
+  const mv = {
+    id, name, filename: `${id}_60fps.png`, category: cat, input, loop, space,
+    fps: 60, frameCount, cols, rows,
+    sheetSize: { w: cols * 512, h: rows * 512 },
+    properties, inspiration, frames
+  };
+  SOLVED_CACHE.set(mv, frames.map(f => solvePose3D(f.pose)));
+  return mv;
+}
+
+const MOVES = [
+  // ================= GROUP 1: IDLE & CORE WASD (1-3) =================
+  M("move_01_idle_combat", "wasd", "Neutral (Idle)", "01 — Combat Ready Idle (Rhythmic Bounce & Guard Weave)", true, "ground", 60, 20,
+    ["60F Spline Loop (1.00s)", "World-Pinned Feet", "Clean Silhouette"], "Street Fighter III / KOF XIII Martial Arts Stance", [
+      kf(0.00, "spline", { rootX: 246, pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, lumbarPitch: 4, chestPitch: 6, spineTwist: 32, headPitch: -6,  headYaw: 10, lFx: 34, lFp: 0,  rFx: -38, rFp: 10, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 }),
+      kf(0.22, "spline", { rootX: 251, pelvisH: 175, bodyPitch: 12, bodyYaw: 32, lumbarPitch: 7, chestPitch: 9, spineTwist: 40, headPitch: -12, headYaw: 6,  lFx: 29, lFp: 0,  rFx: -43, rFp: 16, lHfwd: 65, lHdown: 17, rHfwd: 36, rHdown: 29 }),
+      kf(0.48, "spline", { rootX: 245, pelvisH: 190, bodyPitch: 6,  bodyYaw: 22, lumbarPitch: 3, chestPitch: 4, spineTwist: 26, headPitch: -4,  headYaw: 12, lFx: 35, lFp: 0,  rFx: -37, rFp: 8,  lHfwd: 57, lHdown: 24, rHfwd: 30, rHdown: 23 }),
+      kf(0.72, "spline", { rootX: 242, pelvisH: 179, bodyPitch: 10, bodyYaw: 28, lumbarPitch: 6, chestPitch: 8, spineTwist: 35, headPitch: -9,  headYaw: 8,  lFx: 38, lFp: -4, rFx: -34, rFp: 4,  lHfwd: 63, lHdown: 21, rHfwd: 34, rHdown: 27 }),
+      kf(1.00, "spline", { rootX: 246, pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, lumbarPitch: 4, chestPitch: 6, spineTwist: 32, headPitch: -6,  headYaw: 10, lFx: 34, lFp: 0,  rFx: -38, rFp: 10, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 })
+    ]
+  ),
+
+  M("move_02_run_forward", "wasd", "D / → (Hold)", "02 — Aggressive Shinobi Forward Sprint", true, "ground", 48, 52,
+    ["48F 2-Stride Spline (0.80s)", "Ankle/Wrist Ribbons", "Toe-Off Ground Dust"], "Naruto / Ninja Gaiden Forward Lean Sprint", [
+      kf(0.000, "spline", { rootX: 248, pelvisH: 176, bodyPitch: 30, bodyYaw: 16, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 30, headPitch: -24, lFx: 56,  lFlift: 0,  lFp: -10, rFx: -80, rFlift: 18, rFp: 48, lHfwd: -52, lHdown: 36, lHside: -22, rHfwd: 70,  rHdown: 20, rHside: 18 }),
+      kf(0.125, "spline", { rootX: 244, pelvisH: 166, bodyPitch: 33, bodyYaw: 22, lumbarPitch: 10, chestPitch: 10, spineTwist: 22, headPitch: -26, lFx: 8,   lFlift: 0,  lFp: 2,   rFx: -26, rFlift: 48, rFp: 58, lHfwd: -18, lHdown: 54, lHside: -24, rHfwd: 28,  rHdown: 44, rHside: 20 }),
+      kf(0.250, "spline", { rootX: 254, pelvisH: 192, bodyPitch: 33, bodyYaw: 28, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 10, headPitch: -24, lFx: -68, lFlift: 0,  lFp: 46,  rFx: 60,  rFlift: 56, rFp: 16, lHfwd: 54,  lHdown: 26, lHside: -20, rHfwd: -44, rHdown: 38, rHside: 22 }),
+      kf(0.375, "spline", { rootX: 256, pelvisH: 196, bodyPitch: 31, bodyYaw: 30, lumbarPitch: 7,  chestPitch: 7,  spineTwist: 6,  headPitch: -23, lFx: -86, lFlift: 28, lFp: 54,  rFx: 72,  rFlift: 22, rFp: -14,lHfwd: 74,  lHdown: 18, lHside: -18, rHfwd: -58, rHdown: 34, rHside: 22 }),
+      kf(0.500, "spline", { rootX: 248, pelvisH: 176, bodyPitch: 30, bodyYaw: 28, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 8,  headPitch: -24, rFx: 56,  rFlift: 0,  rFp: -10, lFx: -80, lFlift: 18, lFp: 48, rHfwd: -52, rHdown: 36, rHside: 22,  lHfwd: 70,  lHdown: 20, lHside: -18 }),
+      kf(0.625, "spline", { rootX: 244, pelvisH: 166, bodyPitch: 33, bodyYaw: 22, lumbarPitch: 10, chestPitch: 10, spineTwist: 18, headPitch: -26, rFx: 8,   rFlift: 0,  rFp: 2,   lFx: -26, lFlift: 48, lFp: 58, rHfwd: -18, rHdown: 54, rHside: 24,  lHfwd: 28,  lHdown: 44, lHside: -20 }),
+      kf(0.750, "spline", { rootX: 254, pelvisH: 192, bodyPitch: 33, bodyYaw: 16, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 30, headPitch: -24, rFx: -68, rFlift: 0,  rFp: 46,  lFx: 60,  lFlift: 56, lFp: 16, rHfwd: 54,  rHdown: 26, rHside: 20,  lHfwd: -44, lHdown: 38, lHside: -22 }),
+      kf(0.875, "spline", { rootX: 256, pelvisH: 196, bodyPitch: 31, bodyYaw: 14, lumbarPitch: 7,  chestPitch: 7,  spineTwist: 34, headPitch: -23, rFx: -86, rFlift: 28, rFp: 54,  lFx: 72,  lFlift: 22, lFp: -14,rHfwd: 74,  rHdown: 18, rHside: 18,  lHfwd: -58, lHdown: 34, lHside: -22 }),
+      kf(1.000, "spline", { rootX: 248, pelvisH: 176, bodyPitch: 30, bodyYaw: 16, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 30, headPitch: -24, lFx: 56,  lFlift: 0,  lFp: -10, rFx: -80, rFlift: 18, rFp: 48, lHfwd: -52, lHdown: 36, lHside: -22, rHfwd: 70,  rHdown: 20, rHside: 18 })
+    ],
+    (i, t, _, N) => {
+      const list = [{ type: "ribbon", joints: ["lAnk", "rAnk", "lWrs", "rWrs"], lag: 5, width: 6.5, intensity: 0.34, windShiftX: -3.2 }];
+      if (t >= 0.21 && t <= 0.34) { list.push({ type: "groundBurst", dir: "back", origin: "lAnk", intensity: 0.56, scale: 0.78 }); list.push({ type: "obakeLimb", a: "rKnee", b: "rAnk", lag: 3, intensity: 0.42 }); }
+      if (t >= 0.71 && t <= 0.84) { list.push({ type: "groundBurst", dir: "back", origin: "rAnk", intensity: 0.56, scale: 0.78 }); list.push({ type: "obakeLimb", a: "lKnee", b: "lAnk", lag: 3, intensity: 0.42 }); }
+      const ghosts = ((t >= 0.24 && t <= 0.36) || (t >= 0.74 && t <= 0.86))
+        ? [{ frame: (i + N - 3) % N, mode: "echo", dx: -10, stretchX: 1.07, alpha: 0.11 }] : null;
+      return { phase: ghosts ? "stride_flight" : "stride_drive", fxList: list, ghosts };
+    }
+  ),
+
+  M("move_03_walk_retreat", "wasd", "A / ← (Hold)", "03 — Tactical Guard Back-Walk (Zero Moonwalk)", true, "ground", 48, 12,
+    ["48F Spline Retreat (0.80s)", "True Ground Push-Pull", "Subtle Step Dust"], "Boxing / Tekken Step-Back Defensive Guard", [
+      kf(0.00, "spline", { rootX: 248, pelvisH: 186, bodyPitch: 6, bodyYaw: 38, lumbarPitch: 4, chestPitch: 6, spineTwist: 44, headPitch: -5, lFx: 34, lFlift: 0,  lFp: 0,  rFx: -42, rFlift: 0,  rFp: 12, lHfwd: 58, lHdown: 10, lHside: -16, rHfwd: 36, rHdown: 14, rHside: 18 }),
+      kf(0.22, "spline", { rootX: 244, pelvisH: 180, bodyPitch: 2, bodyYaw: 44, lumbarPitch: 3, chestPitch: 6, spineTwist: 50, headPitch: -2, lFx: 58, lFlift: 0,  lFp: 18, rFx: -68, rFlift: 18, rFp: 18, lHfwd: 62, lHdown: 8,  lHside: -16, rHfwd: 40, rHdown: 14, rHside: 18 }),
+      kf(0.48, "spline", { rootX: 244, pelvisH: 178, bodyPitch: 4, bodyYaw: 46, lumbarPitch: 4, chestPitch: 7, spineTwist: 52, headPitch: -4, lFx: 28, lFlift: 16, lFp: -8, rFx: -58, rFlift: 0,  rFp: 0,  lHfwd: 58, lHdown: 12, lHside: -16, rHfwd: 38, rHdown: 16, rHside: 18 }),
+      kf(0.76, "spline", { rootX: 250, pelvisH: 188, bodyPitch: 7, bodyYaw: 40, lumbarPitch: 4, chestPitch: 6, spineTwist: 46, headPitch: -6, lFx: 36, lFlift: 0,  lFp: 0,  rFx: -32, rFlift: 0,  rFp: 8,  lHfwd: 56, lHdown: 10, lHside: -16, rHfwd: 35, rHdown: 14, rHside: 18 }),
+      kf(0.90, "spline", { rootX: 249, pelvisH: 187, bodyPitch: 7, bodyYaw: 38, lumbarPitch: 4, chestPitch: 6, spineTwist: 44, headPitch: -5, lFx: 35, lFlift: 0,  lFp: 0,  rFx: -40, rFlift: 10, rFp: 14, lHfwd: 57, lHdown: 10, lHside: -16, rHfwd: 36, rHdown: 14, rHside: 18 }),
+      kf(1.00, "spline", { rootX: 248, pelvisH: 186, bodyPitch: 6, bodyYaw: 38, lumbarPitch: 4, chestPitch: 6, spineTwist: 44, headPitch: -5, lFx: 34, lFlift: 0,  lFp: 0,  rFx: -42, rFlift: 0,  rFp: 12, lHfwd: 58, lHdown: 10, lHside: -16, rHfwd: 36, rHdown: 14, rHside: 18 })
+    ],
+    (i, t) => {
+      if (t >= 0.16 && t <= 0.28) return { phase: "push_back", fxList: [{ type: "groundBurst", dir: "front", origin: "lAnk", intensity: 0.34, scale: 0.65 }] };
+      if (t >= 0.44 && t <= 0.56) return { phase: "rear_catch", fxList: [{ type: "groundBurst", dir: "back", origin: "rAnk", intensity: 0.32, scale: 0.62 }] };
+      return null;
+    }
+  ),
+
+  // ================= GROUP 2: CROUCH & LOW STALK (4-5) =================
+  M("move_04_crouch_drop", "crouch", "S / ↓ (Hold)", "04 — Shinobi Crouch Entry & Coiled Ready", false, "ground", 42, 22,
+    ["42F (0.70s)", "Downward Shoulder Air-Curtain", "Bilateral Floor Dust Cushion"], "Street Fighter / Shinobi Coiled Crouch Guard", [
+      kf(0.00, "quadIn",  { rootX: 244, pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lFx: 34, lFlift: 0, lFp: 0, rFx: -38, rFlift: 0, rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, rHfwd: 32, rHdown: 26, rHside: 20 }),
+      kf(0.24, "expoOut", { rootX: 244, pelvisH: 140, bodyPitch: 16, bodyYaw: 32, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 38, headPitch: -12, lFx: 38, lFlift: 0, lFp: 0, rFx: -44, rFlift: 0, rFp: 26, lHfwd: 54, lHdown: 28, lHside: -18, rHfwd: 26, rHdown: 32, rHside: 22 }),
+      kf(0.50, "backOut", { rootX: 246, pelvisH: 108, bodyPitch: 18, bodyYaw: 36, lumbarPitch: 12, chestPitch: 10, spineTwist: 44, headPitch: -18, lFx: 44, lFlift: 0, lFp: 0, rFx: -52, rFlift: 0, rFp: 48, lHfwd: 58, lHdown: 36, lHside: -20, rHfwd: 22, rHdown: 42, rHside: 24, lHand: "claw" }),
+      kf(0.76, "sine",    { rootX: 246, pelvisH: 118, bodyPitch: 15, bodyYaw: 34, lumbarPitch: 10, chestPitch: 8,  spineTwist: 40, headPitch: -15, lFx: 42, lFlift: 0, lFp: 0, rFx: -48, rFlift: 0, rFp: 42, lHfwd: 56, lHdown: 30, lHside: -18, rHfwd: 26, rHdown: 36, rHside: 22, lHand: "claw" }),
+      kf(1.00, "sine",    { rootX: 246, pelvisH: 116, bodyPitch: 16, bodyYaw: 34, lumbarPitch: 10, chestPitch: 8,  spineTwist: 40, headPitch: -15, lFx: 42, lFlift: 0, lFp: 0, rFx: -48, rFlift: 0, rFp: 42, lHfwd: 56, lHdown: 30, lHside: -18, rHfwd: 26, rHdown: 36, rHside: 22, lHand: "claw" })
+    ],
+    (i, t) => {
+      const list = [];
+      if (t >= 0.12 && t <= 0.48) list.push({ type: "ribbon", joints: ["shL", "shR", "lWrs"], lag: 5, width: 7.5, intensity: 0.46 });
+      if (t >= 0.34 && t <= 0.62) list.push({ type: "groundBurst", dir: "bilateral", origin: "pelvis", intensity: 0.66, scale: 0.92 });
+      const ghosts = (t >= 0.16 && t <= 0.42) ? [{ frame: Math.max(0, i - 3), mode: "echo", alpha: 0.14 }] : null;
+      return list.length ? { phase: "duck_drop", fxList: list, ghosts } : null;
+    }
+  ),
+
+  M("move_05_crouch_walk", "crouch", "S + D (Crouch Walk)", "05 — Low Shinobi Panther Crouch-Walk Stalk", true, "ground", 48, 28,
+    ["48F Low Stealth Loop (0.80s)", "Subtle Ankle Stealth Trails", "Zero Knee-Chest Clip"], "Metal Gear / Shinobi Low Stealth Stalk", [
+      kf(0.00, "spline", { rootX: 246, pelvisH: 118, bodyPitch: 18, bodyYaw: 28, lumbarPitch: 10, chestPitch: 8, spineTwist: 36, headPitch: -16, lFx: 48,  lFlift: 0,  lFp: -8, rFx: -54, rFlift: 10, rFp: 46, lHfwd: 44, lHdown: 38, lHside: -20, rHfwd: 60, rHdown: 28, rHside: 18, lHand: "claw" }),
+      kf(0.25, "spline", { rootX: 246, pelvisH: 112, bodyPitch: 20, bodyYaw: 32, lumbarPitch: 11, chestPitch: 9, spineTwist: 28, headPitch: -18, lFx: 14,  lFlift: 0,  lFp: 4,  rFx: 8,   rFlift: 24, rFp: 44, lHfwd: 50, lHdown: 34, lHside: -20, rHfwd: 32, rHdown: 42, rHside: 22, lHand: "claw" }),
+      kf(0.50, "spline", { rootX: 246, pelvisH: 118, bodyPitch: 18, bodyYaw: 36, lumbarPitch: 10, chestPitch: 8, spineTwist: 20, headPitch: -16, rFx: 48,  rFlift: 0,  rFp: -8, lFx: -54, lFlift: 10, lFp: 46, rHfwd: 44, rHdown: 38, rHside: 20,  lHfwd: 60, lHdown: 28, lHside: -18, rHand: "claw" }),
+      kf(0.75, "spline", { rootX: 246, pelvisH: 112, bodyPitch: 20, bodyYaw: 32, lumbarPitch: 11, chestPitch: 9, spineTwist: 28, headPitch: -18, rFx: 14,  rFlift: 0,  rFp: 4,  lFx: 8,   lFlift: 24, lFp: 44, rHfwd: 50, rHdown: 34, rHside: 20,  lHfwd: 32, lHdown: 42, lHside: -22, rHand: "claw" }),
+      kf(1.00, "spline", { rootX: 246, pelvisH: 118, bodyPitch: 18, bodyYaw: 28, lumbarPitch: 10, chestPitch: 8, spineTwist: 36, headPitch: -16, lFx: 48,  lFlift: 0,  lFp: -8, rFx: -54, rFlift: 10, rFp: 46, lHfwd: 44, lHdown: 38, lHside: -20, rHfwd: 60, rHdown: 28, rHside: 18, lHand: "claw" })
+    ],
+    () => ({ phase: "crouch_stalk", fxList: [{ type: "ribbon", joints: ["lAnk", "rAnk"], lag: 4, width: 4.5, intensity: 0.22, windShiftX: -1.6 }] })
+  ),
+
+  // ================= GROUP 3: VERTICALITY, JUMPS & LANDINGS (6-9) =================
+  M("move_06_jump_vertical", "jump", "W / Space", "06 — Explosive Vertical Jump (Ground Shock + Launch Ribbons)", false, "ground", 48, 18,
+    ["48F (0.80s)", "Bilateral Takeoff Shock Wings", "4-Limb Vertical Wind Ribbons"], "Classic Anime Fighter Vertical Leap", [
+      kf(0.00, "quadIn",  { rootX: 246, pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lFx: 34, lFlift: 0,   lFp: 0,  rFx: -38, rFlift: 0,   rFp: 10, lHfwd: 60,  lHdown: 22,  lHside: -16, rHfwd: 32,  rHdown: 26,  rHside: 20 }),
+      kf(0.22, "quadOut", { rootX: 244, pelvisH: 120, bodyPitch: 24, bodyYaw: 28, lumbarPitch: 14, chestPitch: 12, spineTwist: 34, headPitch: -20, lFx: 38, lFlift: 0,   lFp: 0,  rFx: -40, rFlift: 0,   rFp: 30, lHfwd: -36, lHdown: 46,  lHside: -22, rHfwd: -44, rHdown: 44,  rHside: 22 }),
+      kf(0.38, "expoOut", { rootX: 246, pelvisH: 214, bodyPitch: 4,  bodyYaw: 22, lumbarPitch: 0,  chestPitch: 2,  spineTwist: 26, headPitch: -4,  lFx: 16, lFlift: 0,   lFp: 54, rFx: -22, rFlift: 0,   rFp: 54, lHfwd: 34,  lHdown: -58, lHside: -20, rHfwd: 28,  rHdown: -52, rHside: 20 }),
+      kf(0.66, "spline",  { rootX: 248, pelvisH: 294, bodyPitch: 14, bodyYaw: 32, lumbarPitch: 10, chestPitch: 8,  spineTwist: 40, headPitch: -12, lFx: 48, lFlift: 188, lFp: 28, rFx: -20, rFlift: 132, rFp: 34, lHfwd: 58,  lHdown: 14,  lHside: -16, rHfwd: 32,  rHdown: 22,  rHside: 20 }),
+      kf(0.86, "spline",  { rootX: 250, pelvisH: 308, bodyPitch: 12, bodyYaw: 32, lumbarPitch: 9,  chestPitch: 7,  spineTwist: 38, headPitch: -10, lFx: 50, lFlift: 196, lFp: 26, rFx: -18, rFlift: 142, rFp: 30, lHfwd: 58,  lHdown: 18,  lHside: -16, rHfwd: 34,  rHdown: 24,  rHside: 20 }),
+      kf(1.00, "sine",    { rootX: 250, pelvisH: 300, bodyPitch: 10, bodyYaw: 28, lumbarPitch: 7,  chestPitch: 6,  spineTwist: 34, headPitch: -8,  lFx: 42, lFlift: 174, lFp: 22, rFx: -26, rFlift: 128, rFp: 26, lHfwd: 56,  lHdown: 22,  lHside: -16, rHfwd: 32,  rHdown: 26,  rHside: 20 })
+    ],
+    (i, t) => {
+      const list = [];
+      if (t >= 0.24 && t <= 0.48) list.push({ type: "groundBurst", dir: "bilateral", origin: "pelvis", intensity: 0.90, scale: 1.25 });
+      if (t >= 0.26 && t <= 0.72) list.push({ type: "ribbon", joints: ["lAnk", "rAnk", "lWrs", "rWrs"], lag: 7, width: 10.5, intensity: 0.68 });
+      const ghosts = (t >= 0.28 && t <= 0.58) ? [{ frame: Math.max(0, i - 5), mode: "echo", alpha: 0.09 }, { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.16 }] : null;
+      return list.length ? { phase: "launch", fxList: list, ghosts } : null;
+    }
+  ),
+
+  M("move_07_jump_forward", "jump", "W + D (Vault)", "07 — Forward Vault & Diagonal Arc Leap", false, "ground", 45, 38,
+    ["45F (0.75s)", "Rear-Toe Push-Off Lock", "Diagonal Ribbons & Knee Obake"], "Parkour / Anime Forward Vault Jump", [
+      kf(0.00, "quadIn",  { rootX: 152, pelvisH: 186, bodyPitch: 10, bodyYaw: 24, spineTwist: 30, lFx: 34, lFlift: 0, lFp: 0, rFx: -38, rFlift: 0, rFp: 10 }),
+      kf(0.20, "quadOut", { rootX: 162, pelvisH: 124, bodyPitch: 30, bodyYaw: 28, lumbarPitch: 14, chestPitch: 12, spineTwist: 36, headPitch: -24, lFx: 36, lFlift: 0, lFp: 0, rFx: -42, rFlift: 0, rFp: 34, lHfwd: -44, lHdown: 44, rHfwd: 54, rHdown: 22 }),
+      kf(0.36, "expoOut", { rootX: 196, pelvisH: 204, bodyPitch: 32, bodyYaw: 22, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 20, headPitch: -24, lFx: 34, lFlift: 42, lFp: 18, rFx: -52, rFlift: 0, rFp: 54, lHfwd: 64, lHdown: 12, rHfwd: -44, rHdown: 34 }),
+      kf(0.66, "spline",  { rootX: 274, pelvisH: 278, bodyPitch: 24, bodyYaw: 26, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 28, headPitch: -18, lFx: 58, lFlift: 184, lFp: 24, rFx: -78, rFlift: 112, rFp: 48, lHfwd: 64, lHdown: 14, rHfwd: -46, rHdown: 30 }),
+      kf(1.00, "sine",    { rootX: 330, pelvisH: 246, bodyPitch: 16, bodyYaw: 26, lumbarPitch: 6,  chestPitch: 6,  spineTwist: 30, headPitch: -10, lFx: 44, lFlift: 130, lFp: 18, rFx: -36, rFlift: 108, rFp: 24, lHfwd: 56, lHdown: 22, rHfwd: 26,  rHdown: 26 })
+    ],
+    (i, t, _, N) => {
+      const list = [];
+      if (t >= 0.24 && t <= 0.44) list.push({ type: "groundBurst", dir: "back", origin: "rAnk", intensity: 0.88, scale: 1.18 });
+      if (t >= 0.28 && t <= 0.78) {
+        list.push({ type: "ribbon", joints: ["lAnk", "rAnk", "lWrs", "rWrs"], lag: 8, width: 10.5, intensity: 0.72 });
+        list.push({ type: "obakeLimb", a: "lKnee", b: "lAnk", lag: 3, intensity: 0.62 });
+      }
+      const ghosts = (t >= 0.28 && t <= 0.70) ? [
+        { frame: Math.round(0.20 * (N - 1)), mode: "rim", alpha: clamp(0.22 - (t - 0.28) * 0.35, 0.06, 0.18) },
+        { frame: Math.max(0, i - 4), mode: "echo", alpha: 0.11 },
+        { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.18 }
+      ] : null;
+      return list.length ? { phase: "vault_arc", fxList: list, ghosts } : null;
+    }
+  ),
+
+  M("move_08_double_jump_flip", "jump", "Air W (Double Jump)", "08 — Mid-Air 360° Somersault Flip", false, "body", 44, 34,
+    ["44F (0.73s)", "Tight 360° Body-IK Tumble", "Circular Arc3D + Twin Flip Ribbons"], "Shinobi / Strider Aerial Somersault", [
+      kf(0.00, "quadIn",  { rootX: 198, pelvisH: 236, bodyPitch: 10,  bodyYaw: 26, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 32, lBdx: 42, lBdy: 112, rBdx: -18, rBdy: 142, lHfwd: 56, lHdown: 22, rHfwd: 32, rHdown: 26 }),
+      kf(0.20, "quadOut", { rootX: 218, pelvisH: 262, bodyPitch: 44,  bodyYaw: 36, lumbarPitch: 22, chestPitch: 20, spineTwist: 42, headPitch: 16,  lBdx: 42, lBdy: 74,  rBdx: 36,  rBdy: 82,  lHfwd: 40, lHdown: 46, rHfwd: 36, rHdown: 48 }),
+      kf(0.48, "linear",  { rootX: 254, pelvisH: 298, bodyPitch: 190, bodyYaw: 46, lumbarPitch: 24, chestPitch: 20, spineTwist: 50, headPitch: 18,  lBdx: 42, lBdy: 72,  rBdx: 36,  rBdy: 80,  lHfwd: 38, lHdown: 46, rHfwd: 34, rHdown: 48 }),
+      kf(0.76, "quadOut", { rootX: 286, pelvisH: 286, bodyPitch: 342, bodyYaw: 32, lumbarPitch: 16, chestPitch: 14, spineTwist: 36, headPitch: 8,   lBdx: 44, lBdy: 88,  rBdx: 20,  rBdy: 106, lHfwd: 46, lHdown: 38, rHfwd: 34, rHdown: 40 }),
+      kf(1.00, "backOut", { rootX: 302, pelvisH: 258, bodyPitch: 368, bodyYaw: 26, lumbarPitch: 6,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lBdx: 42, lBdy: 122, rBdx: -24, rBdy: 148, lHfwd: 58, lHdown: 20, rHfwd: 34, rHdown: 26 })
+    ],
+    (i, t) => (t >= 0.20 && t <= 0.78) ? {
+      phase: "flip_spin",
+      fxList: [
+        { type: "arc3d", origin: "pelvis", rIn: 52, rOut: 118, pitchStart: (t - 0.18) * 580 - 70, yawStart: 12, pitchEnd: (t - 0.18) * 580 + 45, yawEnd: 30, intensity: 0.86 },
+        { type: "ribbon", joints: ["lAnk", "rAnk", "shoulder"], lag: 8, width: 11, intensity: 0.78 }
+      ],
+      ghosts: [
+        { frame: Math.max(0, i - 6), mode: "rim", alpha: 0.09 },
+        { frame: Math.max(0, i - 3), mode: "echo", alpha: 0.13 },
+        { frame: Math.max(0, i - 1), mode: "echo", alpha: 0.19 }
+      ]
+    } : null
+  ),
+
+  M("move_09_landing_impact", "jump", "Fall → Ground", "09 — Heavy Impact Landing & Spring Recovery", false, "ground", 45, 16,
+    ["45F (0.75s)", "Three-Point Shinobi Catch", "Wide Ground Shock Plume"], "Anime High-Drop Landing Shock Absorb", [
+      kf(0.00, "quadIn",  { rootX: 242, pelvisH: 278, bodyPitch: 14, bodyYaw: 26, lumbarPitch: 6,  chestPitch: 6,  spineTwist: 32, headPitch: 2,   lFx: 28, lFlift: 106, lFp: 20, rFx: -34, rFlift: 124, rFp: 24, lHfwd: 44, lHdown: 12, rHfwd: -22, rHdown: 14 }),
+      kf(0.20, "quadIn",  { rootX: 244, pelvisH: 186, bodyPitch: 18, bodyYaw: 28, lumbarPitch: 10, chestPitch: 8,  spineTwist: 36, headPitch: -10, lFx: 36, lFlift: 0,   lFp: 0,  rFx: -40, rFlift: 4,   rFp: 16, lHfwd: 52, lHdown: 34, rHfwd: -30, rHdown: 28 }),
+      kf(0.42, "backOut", { rootX: 246, pelvisH: 104, bodyPitch: 22, bodyYaw: 36, lumbarPitch: 12, chestPitch: 10, spineTwist: 46, headPitch: -20, lFx: 46, lFlift: 0,   lFp: 0,  rFx: -54, rFlift: 0,   rFp: 46, lHfwd: 54, lHdown: 54, lHside: -22, rHfwd: -56, rHdown: 34, rHside: 26, lHand: "claw" }),
+      kf(0.70, "spline",  { rootX: 246, pelvisH: 158, bodyPitch: 12, bodyYaw: 30, lumbarPitch: 7,  chestPitch: 7,  spineTwist: 36, headPitch: -10, lFx: 38, lFlift: 0,   lFp: 0,  rFx: -44, rFlift: 0,   rFp: 18, lHfwd: 56, lHdown: 32, lHside: -18, rHfwd: 16,  rHdown: 32, rHside: 22, lHand: "fist" }),
+      kf(0.88, "spline",  { rootX: 246, pelvisH: 192, bodyPitch: 6,  bodyYaw: 24, lumbarPitch: 3,  chestPitch: 5,  spineTwist: 30, headPitch: -4,  lFx: 34, lFlift: 0,   lFp: 0,  rFx: -38, rFlift: 0,   rFp: 10, lHfwd: 60, lHdown: 20, lHside: -16, rHfwd: 32,  rHdown: 24, rHside: 20 }),
+      kf(1.00, "sine",    { rootX: 246, pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lFx: 34, lFlift: 0,   lFp: 0,  rFx: -38, rFlift: 0,   rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, rHfwd: 32,  rHdown: 26, rHside: 20 })
+    ],
+    (i, t) => {
+      const list = [];
+      if (t >= 0.04 && t <= 0.36) list.push({ type: "ribbon", joints: ["shL", "shR", "lWrs", "rWrs"], lag: 6, width: 8.5, intensity: 0.56 });
+      if (t >= 0.22 && t <= 0.56) list.push({ type: "groundBurst", dir: "bilateral", origin: "pelvis", intensity: 0.96, scale: 1.45 });
+      const ghosts = (t >= 0.06 && t <= 0.42) ? [{ frame: Math.max(0, i - 4), mode: "rim", alpha: 0.12 }, { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.17 }] : null;
+      return list.length ? { phase: t < 0.22 ? "falling" : "impact_absorb", fxList: list, ghosts } : null;
+    }
+  ),
+
+  // ================= GROUP 4: DRAMATIC ANIME DASHES & DODGE ROLL (10-14) =================
+  M("move_10_dash_thunderclap", "dash", "Shift / →→ (Dash)", "10 — Thunderclap Low-Posture Flash Dash", false, "ground", 40, 56,
+    ["40F (0.67s)", "Rim Coil Decoy + Mach Cone", "Obake Blade Smear + 5-Joint Ribbons", "Heel Brake Ground Sparks"], "Demon Slayer Thunder-Coil / SF3 Makoto Hayate", [
+      kf(0.00, "quadIn",  { rootX: 138, rootZ: 0,  pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, spineTwist: 32, lFx: 34, lFlift: 0, lFp: 0, rFx: -38, rFlift: 0, rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, rHfwd: 32, rHdown: 26, rHside: 20 }),
+      kf(0.20, "quadOut", { rootX: 144, rootZ: 0,  pelvisH: 106, bodyPitch: 24, bodyYaw: 42, lumbarPitch: 12, chestPitch: 10, spineTwist: 54, headPitch: -22, headYaw: -8, lFx: 44, lFlift: 0, lFp: 0, rFx: -54, rFlift: 0, rFp: 52, lHfwd: 48, lHdown: 34, lHside: -18, rHfwd: -54, rHdown: 38, rHside: 24 }),
+      kf(0.38, "expoOut", { rootX: 238, rootZ: 26, pelvisH: 136, bodyPitch: 46, bodyYaw: 22, bodyRoll: 8, lumbarPitch: 12, chestPitch: 10, spineTwist: 12, headPitch: -34, headYaw: 8, lFx: 66, lFlift: 20, lFp: 12, rFx: -118, rFlift: 14, rFp: 56, lHfwd: 78, lHdown: 8, lHside: -14, lHand: "blade", rHfwd: -74, rHdown: 34, rHside: 24 }),
+      kf(0.60, "quadOut", { rootX: 320, rootZ: 10, pelvisH: 146, bodyPitch: 40, bodyYaw: 26, bodyRoll: 4, lumbarPitch: 10, chestPitch: 8,  spineTwist: 18, headPitch: -28, headYaw: 8, lFx: 68, lFlift: 0,  lFp: -16, rFx: -88, rFlift: 22, rFp: 48, lHfwd: 72, lHdown: 14, lHside: -14, lHand: "blade", rHfwd: -58, rHdown: 36, rHside: 22 }),
+      kf(0.80, "backOut", { rootX: 342, rootZ: 0,  pelvisH: 158, bodyPitch: -8, bodyYaw: 34, bodyRoll: 0, lumbarPitch: -2, chestPitch: 4,  spineTwist: 44, headPitch: 4,   headYaw: 8, lFx: 48, lFlift: 0,  lFp: -18, rFx: -46, rFlift: 0,  rFp: 16, lHfwd: 54, lHdown: 26, lHside: -16, lHand: "fist",  rHfwd: -38, rHdown: 36, rHside: 22 }),
+      kf(1.00, "sine",    { rootX: 344, rootZ: 0,  pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, bodyRoll: 0, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  headYaw: 10,lFx: 34, lFlift: 0,  lFp: 0,   rFx: -38, rFlift: 0,  rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, lHand: "fist",  rHfwd: 32,  rHdown: 26, rHside: 20 })
+    ],
+    (i, t, _, N) => {
+      const list = [], ghosts = [];
+      if (t >= 0.20 && t <= 0.44) list.push({ type: "groundBurst", dir: "back", origin: "rAnk", intensity: 0.98, scale: 1.35 });
+      if (t >= 0.22 && t <= 0.50) list.push({ type: "machCone", origin: "shoulder", pitch: 4, yaw: 0, radius: 42, length: 96, intensity: 0.94 });
+      if (t >= 0.22 && t <= 0.64) {
+        list.push({ type: "obakeLimb", a: "lElb", b: "lWrs", lag: 3, intensity: 0.92 });
+        list.push({ type: "ribbon", joints: ["lWrs", "rWrs", "lAnk", "rAnk", "neckTop"], lag: 8, width: 12.5, intensity: 0.88 });
+        ghosts.push(
+          { frame: Math.round(0.20 * (N - 1)), mode: "rim", alpha: clamp(0.26 - (t - 0.22) * 0.40, 0.06, 0.22) },
+          { frame: Math.max(0, i - 6), mode: "echo", stretchX: 1.12, alpha: 0.08 },
+          { frame: Math.max(0, i - 3), mode: "echo", stretchX: 1.14, alpha: 0.14 },
+          { frame: Math.max(0, i - 1), mode: "echo", stretchX: 1.08, alpha: 0.20 }
+        );
+      }
+      if (t >= 0.56 && t <= 0.82) list.push({ type: "groundBurst", dir: "front", origin: "lAnk", intensity: 0.82, scale: 1.08 });
+      return list.length ? { phase: t < 0.56 ? "thunder_burst" : "brake_catch", fxList: list, ghosts: ghosts.length ? ghosts : null } : null;
+    }
+  ),
+
+  M("move_11_dash_backslip", "dash", "←← (Backdash)", "11 — Shadow-Slip Skimming Backdash", false, "ground", 38, 12,
+    ["38F (0.63s)", "Danger-Zone Rim Decoy", "Low Skimming Leg & Brow Ribbons", "Toe-Kick & Heel-Catch Dust"], "Guilty Gear / Boxing Pull-Slip Backdash", [
+      kf(0.00, "quadIn",  { rootX: 348, rootZ: 0,   pelvisH: 188, bodyPitch: 8,   bodyYaw: 26, bodyRoll: 0,   spineTwist: 32, lFx: 34, lFlift: 0,  lFp: 0,  rFx: -38, rFlift: 0,  rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, rHfwd: 32, rHdown: 26, rHside: 20 }),
+      kf(0.18, "quadOut", { rootX: 332, rootZ: -38, pelvisH: 162, bodyPitch: 2,   bodyYaw: 48, bodyRoll: -10, lumbarPitch: 6, chestPitch: 6, spineTwist: 54, headPitch: -2, headYaw: -14, lFx: 54, lFlift: 0, lFp: 42, rFx: -48, rFlift: 16, rFp: 20, lHfwd: 60, lHdown: 8, lHside: -14, rHfwd: -40, rHdown: 34, rHside: 24 }),
+      kf(0.48, "expoOut", { rootX: 232, rootZ: -48, pelvisH: 188, bodyPitch: -12, bodyYaw: 56, bodyRoll: -12, lumbarPitch: 6, chestPitch: 6, spineTwist: 62, headPitch: 6,  headYaw: -22, lFx: 76, lFlift: 22, lFp: 24, rFx: -46, rFlift: 34, rFp: 32, lHfwd: 56, lHdown: 6, lHside: -12, lHand: "blade", rHfwd: -50, rHdown: 36, rHside: 26 }),
+      kf(0.74, "quadOut", { rootX: 178, rootZ: -14, pelvisH: 166, bodyPitch: 4,   bodyYaw: 36, bodyRoll: -4,  lumbarPitch: 6, chestPitch: 6, spineTwist: 42, headPitch: -4, headYaw: 4,   lFx: 48, lFlift: 10, lFp: -8, rFx: -44, rFlift: 0,  rFp: 34, lHfwd: 58, lHdown: 18, lHside: -16, lHand: "fist", rHfwd: 22, rHdown: 28, rHside: 22 }),
+      kf(1.00, "backOut", { rootX: 166, rootZ: 0,   pelvisH: 188, bodyPitch: 8,   bodyYaw: 26, bodyRoll: 0,   lumbarPitch: 4, chestPitch: 6, spineTwist: 32, headPitch: -6, headYaw: 10,  lFx: 34, lFlift: 0,  lFp: 0,  rFx: -38, rFlift: 0,  rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, lHand: "fist", rHfwd: 32, rHdown: 26, rHside: 20 })
+    ],
+    (i, t, _, N) => {
+      const list = [], ghosts = [];
+      if (t >= 0.14 && t <= 0.36) list.push({ type: "groundBurst", dir: "front", origin: "lAnk", intensity: 0.78, scale: 1.05 });
+      if (t >= 0.18 && t <= 0.70) {
+        list.push({ type: "ribbon", joints: ["lWrs", "lAnk", "rAnk", "neckTop"], lag: 7, width: 10.5, intensity: 0.72 });
+        list.push({ type: "obakeLimb", a: "lKnee", b: "lAnk", lag: 3, intensity: 0.62 });
+        ghosts.push(
+          { frame: Math.round(0.14 * (N - 1)), mode: "rim", alpha: clamp(0.24 - (t - 0.18) * 0.34, 0.06, 0.20) },
+          { frame: Math.max(0, i - 5), mode: "echo", stretchX: 1.08, alpha: 0.10 },
+          { frame: Math.max(0, i - 2), mode: "echo", stretchX: 1.06, alpha: 0.18 }
+        );
+      }
+      if (t >= 0.68 && t <= 0.88) list.push({ type: "groundBurst", dir: "back", origin: "rAnk", intensity: 0.56, scale: 0.85 });
+      return list.length ? { phase: "shadow_slip", fxList: list, ghosts: ghosts.length ? ghosts : null } : null;
+    }
+  ),
+
+  M("move_12_dash_air_corkscrew", "dash", "Air →→ (Air Dash)", "12 — Sky-Piercing Corkscrew Air Dash", false, "ground", 40, 56,
+    ["40F (0.67s)", "3D Double-Helix Wind Vortex", "Mach Cone + Obake Spear", "4 Spiraling Sky Ghosts"], "DBFZ Super Dash / Guilty Gear Air Dash", [
+      kf(0.00, "quadIn",  { rootX: 142, rootZ: 0,  pelvisH: 256, bodyPitch: 12, bodyYaw: 28,  bodyRoll: 0,  spineTwist: 34, headPitch: -8,  headYaw: 8,   lFx: 46, lFlift: 162, lFp: 24, rFx: -22,  rFlift: 118, rFp: 28, lHfwd: 56, lHdown: 20, lHside: -16, rHfwd: 32,  rHdown: 26, rHside: 20 }),
+      kf(0.18, "quadOut", { rootX: 148, rootZ: 0,  pelvisH: 260, bodyPitch: 24, bodyYaw: 48,  bodyRoll: 6,  lumbarPitch: 14, chestPitch: 12, spineTwist: 58, headPitch: -18, headYaw: -14, lFx: 50, lFlift: 178, lFp: 34, rFx: 12,   rFlift: 146, rFp: 38, lHfwd: 36, lHdown: 24, lHside: 12,  rHfwd: 32,  rHdown: 34, rHside: -12 }),
+      kf(0.44, "expoOut", { rootX: 252, rootZ: 32, pelvisH: 274, bodyPitch: 52, bodyYaw: -20, bodyRoll: 16, lumbarPitch: 8,  chestPitch: 8,  spineTwist: -28,headPitch: -38, headYaw: 24,  lFx: 52, lFlift: 192, lFp: 26, rFx: -126, rFlift: 132, rFp: 54, lHfwd: 78, lHdown: 4,  lHside: -12, lHand: "blade", rHfwd: -64, rHdown: 30, rHside: 28 }),
+      kf(0.70, "quadOut", { rootX: 328, rootZ: 8,  pelvisH: 270, bodyPitch: 38, bodyYaw: 24,  bodyRoll: 4,  lumbarPitch: 8,  chestPitch: 6,  spineTwist: 32, headPitch: -26, headYaw: 6,   lFx: 56, lFlift: 178, lFp: 24, rFx: -76,  rFlift: 142, rFp: 42, lHfwd: 68, lHdown: 12, lHside: -22, lHand: "blade", rHfwd: -44, rHdown: 28, rHside: 30 }),
+      kf(1.00, "backOut", { rootX: 348, rootZ: 0,  pelvisH: 258, bodyPitch: 8,  bodyYaw: 28,  bodyRoll: 0,  lumbarPitch: 4,  chestPitch: 4,  spineTwist: 32, headPitch: -6,  headYaw: 8,   lFx: 48, lFlift: 162, lFp: 22, rFx: -26,  rFlift: 126, rFp: 26, lHfwd: 42, lHdown: 20, lHside: -34, lHand: "claw",  rHfwd: 22,  rHdown: 24, rHside: 34, rHand: "claw" })
+    ],
+    (i, t) => (t >= 0.20 && t <= 0.74) ? {
+      phase: "corkscrew_jet",
+      fxList: [
+        { type: "helix3d", origin: "shoulder", length: 172, radius: 34, turns: 1.7, phase: t * Math.PI * 5.5, intensity: t < 0.56 ? 0.94 : 0.54 },
+        { type: "machCone", origin: "lElb", pitch: 2, yaw: 0, radius: 36, length: 90, intensity: t < 0.50 ? 0.88 : 0.42 },
+        { type: "obakeLimb", a: "lElb", b: "lWrs", lag: 3, intensity: 0.86 },
+        { type: "ribbon", joints: ["lWrs", "rWrs", "lAnk", "rAnk"], lag: 8, width: 12, intensity: 0.82 }
+      ],
+      ghosts: [
+        { frame: Math.max(0, i - 7), mode: "rim", alpha: 0.08 },
+        { frame: Math.max(0, i - 5), mode: "echo", stretchX: 1.10, alpha: 0.10 },
+        { frame: Math.max(0, i - 3), mode: "echo", stretchX: 1.12, alpha: 0.15 },
+        { frame: Math.max(0, i - 1), mode: "echo", stretchX: 1.08, alpha: 0.20 }
+      ]
+    } : null
+  ),
+
+  M("move_13_dash_z_shunpo", "dash", "S + Shift (Z-Dash)", "13 — Phantom Shunpo Z-Step Dash (-Z → +Z)", false, "ground", 44, 44,
+    ["44F (0.73s)", "Z=0 Steel-Rim Decoy", "Perspective-Scaled Z Ribbons", "-Z → +Z Depth Echo Chain"], "Bleach Shunpo / Hunter×Hunter Rhythm Echo", [
+      kf(0.00, "quadIn",  { rootX: 166, rootZ: 0,    pelvisH: 188, bodyPitch: 8,  bodyYaw: 26,  bodyRoll: 0,   spineTwist: 32, headPitch: -6,  headYaw: 10,  lFx: 34, lFlift: 0,  lFz: -14, lFp: 0,  rFx: -38, rFlift: 0,  rFz: 16, rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, rHfwd: 32,  rHdown: 26, rHside: 20 }),
+      kf(0.26, "expoOut", { rootX: 218, rootZ: -125, pelvisH: 128, bodyPitch: 26, bodyYaw: -34, bodyRoll: -16, lumbarPitch: 14, chestPitch: 12, spineTwist: -44, headPitch: -18, headYaw: 34, lFx: 46, lFlift: 0,  lFz: -18, lFp: 0,  rFx: -48, rFlift: 8,  rFz: 20, rFp: 34, lHfwd: 54, lHdown: 30, lHside: -18, lHand: "claw",  rHfwd: -38, rHdown: 34, rHside: 24 }),
+      kf(0.62, "expoOut", { rootX: 304, rootZ: 135,  pelvisH: 138, bodyPitch: 36, bodyYaw: 52,  bodyRoll: 18,  lumbarPitch: 14, chestPitch: 12, spineTwist: 64,  headPitch: -26, headYaw: -26,lFx: 58, lFlift: 10, lFz: -22, lFp: 10, rFx: -64, rFlift: 14, rFz: 24, rFp: 36, lHfwd: 74, lHdown: 16, lHside: -16, lHand: "blade", rHfwd: -56, rHdown: 34, rHside: 26 }),
+      kf(0.84, "backOut", { rootX: 332, rootZ: 8,    pelvisH: 170, bodyPitch: 12, bodyYaw: 30,  bodyRoll: 2,   lumbarPitch: 6,  chestPitch: 6,  spineTwist: 36,  headPitch: -8,  headYaw: 6,  lFx: 42, lFlift: 0,  lFz: -14, lFp: 0,  rFx: -42, rFlift: 0,  rFz: 16, rFp: 16, lHfwd: 60, lHdown: 22, lHside: -16, lHand: "fist",  rHfwd: 26,  rHdown: 28, rHside: 20 }),
+      kf(1.00, "sine",    { rootX: 334, rootZ: 0,    pelvisH: 188, bodyPitch: 8,  bodyYaw: 26,  bodyRoll: 0,   lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32,  headPitch: -6,  headYaw: 10, lFx: 34, lFlift: 0,  lFz: -14, lFp: 0,  rFx: -38, rFlift: 0,  rFz: 16, rFp: 10, lHfwd: 60, lHdown: 22, lHside: -16, lHand: "fist",  rHfwd: 32,  rHdown: 26, rHside: 20 })
+    ],
+    (i, t) => {
+      if (t < 0.12 || t > 0.86) return null;
+      const fxList = [{ type: "ribbon", joints: ["lWrs", "rWrs", "shoulder", "lAnk"], lag: 10, width: 13.5, intensity: 0.88 }];
+      if (t >= 0.28 && t <= 0.74) fxList.push({ type: "arc3d", origin: "pelvis", rIn: 40, rOut: 118, pitchStart: 8, yawStart: t < 0.45 ? 24 : -38, pitchEnd: -8, yawEnd: t < 0.45 ? -38 : 54, intensity: 0.78 });
+      if (t >= 0.50 && t <= 0.76) fxList.push({ type: "obakeLimb", a: "lElb", b: "lWrs", lag: 3, intensity: 0.82 });
+      return {
+        phase: t < 0.42 ? "shunpo_bg" : "shunpo_fg_cut", fxList,
+        ghosts: [
+          { frame: 0, mode: "rim", alpha: clamp(0.24 - t * 0.16, 0.08, 0.22) },
+          { frame: Math.max(0, i - 7), mode: "echo", alpha: 0.09 },
+          { frame: Math.max(0, i - 4), mode: "rim", alpha: 0.14 },
+          { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.20 }
+        ]
+      };
+    }
+  ),
+
+  M("move_14_combat_roll", "dash", "S + Dash (Dodge Roll)", "14 — Invincible 3D Shoulder Combat Roll", false, "body", 42, 34,
+    ["42F (0.70s)", "Foreground +Z Shoulder Dip", "Arc3D + Floor Dust + Rolling Ribbons"], "Dark Souls / Smash Bros Combat Dodge Roll", [
+      kf(0.00, "quadIn",  { rootX: 148, rootZ: 0,  pelvisH: 186, bodyPitch: 12,  bodyYaw: 26, bodyRoll: 0,  spineTwist: 32, lBdx: 34, lBdy: 174, rBdx: -38, rBdy: 170, lHfwd: 56, lHdown: 22, rHfwd: 32, rHdown: 26 }),
+      kf(0.18, "quadOut", { rootX: 172, rootZ: 32, pelvisH: 118, bodyPitch: 56,  bodyYaw: 40, bodyRoll: 20, lumbarPitch: 22, chestPitch: 20, spineTwist: 44, headPitch: 16, lBdx: 40, lBdy: 92, rBdx: 28, rBdy: 102, lHfwd: 46, lHdown: 44, rHfwd: 24, rHdown: 50 }),
+      kf(0.46, "linear",  { rootX: 246, rootZ: 48, pelvisH: 82,  bodyPitch: 186, bodyYaw: 42, bodyRoll: 22, lumbarPitch: 26, chestPitch: 22, spineTwist: 46, headPitch: 18, lBdx: 42, lBdy: 72, rBdx: 36, rBdy: 80,  lHfwd: 38, lHdown: 46, rHfwd: 34, rHdown: 48 }),
+      kf(0.72, "quadOut", { rootX: 316, rootZ: 18, pelvisH: 106, bodyPitch: 332, bodyYaw: 32, bodyRoll: 8,  lumbarPitch: 18, chestPitch: 16, spineTwist: 36, headPitch: 8,  lBdx: 44, lBdy: 84, rBdx: 10, rBdy: 94,  lHfwd: 48, lHdown: 40, rHfwd: 26, rHdown: 44 }),
+      kf(0.88, "backOut", { rootX: 334, rootZ: 2,  pelvisH: 138, bodyPitch: 372, bodyYaw: 28, bodyRoll: 0,  lumbarPitch: 10, chestPitch: 8,  spineTwist: 32, headPitch: -10,lBdx: 40, lBdy: 124, rBdx: -42, rBdy: 118, lHfwd: 58, lHdown: 30, rHfwd: 28, rHdown: 34 }),
+      kf(1.00, "sine",    { rootX: 338, rootZ: 0,  pelvisH: 186, bodyPitch: 368, bodyYaw: 26, bodyRoll: 0,  lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6, lBdx: 34, lBdy: 174, rBdx: -38, rBdy: 170, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 })
+    ],
+    (i, t) => {
+      if (t < 0.14 || t > 0.88) return null;
+      const fxList = [
+        { type: "arc3d", origin: "pelvis", rIn: 48, rOut: 110, pitchStart: (t - 0.14) * 560 - 60, yawStart: 16, pitchEnd: (t - 0.14) * 560 + 40, yawEnd: 32, intensity: 0.78 },
+        { type: "ribbon", joints: ["shoulder", "lAnk", "rAnk"], lag: 7, width: 10, intensity: 0.70 }
+      ];
+      if (t >= 0.68 && t <= 0.88) fxList.push({ type: "groundBurst", dir: "back", origin: "pelvis", intensity: 0.72, scale: 1.0 });
+      return {
+        phase: "dodge_roll", fxList,
+        ghosts: [{ frame: Math.max(0, i - 5), mode: "rim", alpha: 0.10 }, { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.18 }]
+      };
+    }
+  ),
+
+  // ================= GROUP 5: MOMENTUM BREAKS, PIVOTS & REBOUNDS (15-18) =================
+  M("move_15_brake_skid", "brake", "Dash → Stop (Brake)", "15 — Sudden Dash-Brake Heel Skid (Inertia Whip)", false, "ground", 45, 52,
+    ["45F (0.75s)", "Backward Spine Inertia Whip", "Heel-Dig Skid Sparks + Sash Whip"], "Anime High-Speed Dash Sudden Brake Skid", [
+      kf(0.00, "linear",  { rootX: 158, pelvisH: 146, bodyPitch: 42,  bodyYaw: 22, lumbarPitch: 10, chestPitch: 10, spineTwist: 18, headPitch: -30, lFx: 56, lFlift: 14, lFp: 8,   rFx: -84, rFlift: 20, rFp: 48, lHfwd: -56, lHdown: 32, lHside: -20, rHfwd: -52, rHdown: 34, rHside: 22 }),
+      kf(0.20, "quadOut", { rootX: 256, pelvisH: 140, bodyPitch: 20,  bodyYaw: 28, lumbarPitch: 6,  chestPitch: 6,  spineTwist: 30, headPitch: -14, lFx: 68, lFlift: 0,  lFp: -26, rFx: -58, rFlift: 4,  rFp: 20, lHfwd: -32, lHdown: 26, lHside: -24, rHfwd: -44, rHdown: 28, rHside: 26 }),
+      kf(0.42, "expoOut", { rootX: 302, pelvisH: 134, bodyPitch: -24, bodyYaw: 36, lumbarPitch: -8, chestPitch: -10,spineTwist: 44, headPitch: 12,  lFx: 70, lFlift: 0,  lFp: -28, rFx: -48, rFlift: 0,  rFp: 16, lHfwd: -60, lHdown: 20, lHside: -32, rHfwd: -68, rHdown: 26, rHside: 34, lHand: "claw", rHand: "claw" }),
+      kf(0.64, "backOut", { rootX: 316, pelvisH: 148, bodyPitch: -14, bodyYaw: 32, lumbarPitch: -4, chestPitch: -6, spineTwist: 38, headPitch: 8,   lFx: 56, lFlift: 0,  lFp: -14, rFx: -46, rFlift: 0,  rFp: 14, lHfwd: -40, lHdown: 26, lHside: -26, rHfwd: -50, rHdown: 30, rHside: 28 }),
+      kf(0.82, "spline",  { rootX: 320, pelvisH: 178, bodyPitch: 12,  bodyYaw: 26, lumbarPitch: 5,  chestPitch: 6,  spineTwist: 32, headPitch: -8,  lFx: 38, lFlift: 0,  lFp: 0,   rFx: -40, rFlift: 0,  rFp: 12, lHfwd: 46,  lHdown: 24, lHside: -18, rHfwd: 22,  rHdown: 28, rHside: 22, lHand: "fist", rHand: "fist" }),
+      kf(1.00, "sine",    { rootX: 320, pelvisH: 188, bodyPitch: 8,   bodyYaw: 26, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lFx: 34, lFlift: 0,  lFp: 0,   rFx: -38, rFlift: 0,  rFp: 10, lHfwd: 60,  lHdown: 22, lHside: -16, rHfwd: 32,  rHdown: 26, rHside: 20 })
+    ],
+    (i, t, _, N) => (t >= 0.18 && t <= 0.68) ? {
+      phase: "heel_skid",
+      fxList: [
+        { type: "groundBurst", dir: "front", origin: "lAnk", intensity: t < 0.48 ? 0.98 : 0.56, scale: 1.32 },
+        { type: "ribbon", joints: ["lWrs", "rWrs", "shoulder"], lag: 7, width: 10.5, intensity: 0.72 }
+      ],
+      ghosts: [
+        { frame: Math.round(0.08 * (N - 1)), mode: "rim", alpha: clamp(0.22 - t * 0.25, 0.06, 0.20) },
+        { frame: Math.max(0, i - 5), mode: "echo", alpha: 0.10 },
+        { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.17 }
+      ]
+    } : null
+  ),
+
+  M("move_16_turn_180", "brake", "D → A (Instant Cut)", "16 — Sprint Snap-Turn 180° Z-Space Reversal", false, "ground", 44, 42,
+    ["44F (0.73s)", "Full 180° Z-Plane Whip", "Front-Profile Mid-Spin + Pivot Burst"], "Anime High-Speed Sprint Cut-Back Pivot", [
+      kf(0.00, "linear",  { rootX: 186, pelvisH: 174, bodyPitch: 32, bodyYaw: 18,  lumbarPitch: 8,  chestPitch: 8,  spineTwist: 26, headPitch: -24, headYaw: 8,  lFx: 48, lFlift: 8,  lFp: -8, rFx: -68, rFlift: 22, rFp: 42, lHfwd: -48, lHdown: 32, rHfwd: 66, rHdown: 20 }),
+      kf(0.22, "quadOut", { rootX: 274, pelvisH: 148, bodyPitch: 20, bodyYaw: 36,  lumbarPitch: 8,  chestPitch: 8,  spineTwist: 54, headPitch: -14, headYaw: 28, lFx: 44, lFlift: 0,  lFp: 0,  rFx: -50, rFlift: 6,  rFp: 20, lHfwd: -24, lHdown: 34, rHfwd: 58, rHdown: 24 }),
+      kf(0.48, "spline",  { rootX: 294, pelvisH: 144, bodyPitch: 10, bodyYaw: 94,  lumbarPitch: 6,  chestPitch: 8,  spineTwist: 118,headPitch: -8,  headYaw: 20, lFx: 18, lFlift: 0,  lFp: 0,  rFx: -26, rFlift: 14, rFp: 16, lHfwd: 46,  lHdown: 28, rHfwd: -38, rHdown: 30 }),
+      kf(0.74, "expoOut", { rootX: 256, pelvisH: 168, bodyPitch: 32, bodyYaw: 162, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 170,headPitch: -22, headYaw: 6,  lFx: -66,lFlift: 24, lFp: 46, rFx: 56,  rFlift: 10, rFp: -10,lHfwd: 64,  lHdown: 22, rHfwd: -52, rHdown: 32 }),
+      kf(1.00, "quadOut", { rootX: 192, pelvisH: 178, bodyPitch: 32, bodyYaw: 164, lumbarPitch: 8,  chestPitch: 8,  spineTwist: 172,headPitch: -24, headYaw: 6,  lFx: -64,lFlift: 34, lFp: 30, rFx: 44,  rFlift: 16, rFp: 40, lHfwd: 68,  lHdown: 20, rHfwd: -56, rHdown: 34 })
+    ],
+    (i, t) => (t >= 0.24 && t <= 0.78) ? {
+      phase: "pivot_180",
+      fxList: [
+        { type: "arc3d", origin: "shoulder", rIn: 42, rOut: 112, pitchStart: -8, yawStart: 24, pitchEnd: 12, yawEnd: 164, intensity: 0.80 },
+        { type: "groundBurst", dir: "front", origin: "lAnk", intensity: 0.74, scale: 1.05 },
+        { type: "ribbon", joints: ["lWrs", "rWrs", "neckTop"], lag: 7, width: 10, intensity: 0.72 }
+      ],
+      ghosts: [{ frame: Math.max(0, i - 5), mode: "rim", alpha: 0.11 }, { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.18 }]
+    } : null
+  ),
+
+  M("move_17_crouch_slide", "brake", "Run → S (Slide)", "17 — Low Friction Shin-Slide Brake", false, "ground", 42, 48,
+    ["42F (0.70s)", "Razor-Low 68px Slide", "Floor Friction Wake + Low Ribbons"], "Megaman / Ninja Low Friction Crouch Slide", [
+      kf(0.00, "quadIn",  { rootX: 152, pelvisH: 172, bodyPitch: 32,  bodyYaw: 22, lFx: 52, lFlift: 10, lFp: -6, rFx: -64, rFlift: 22, rFp: 42, lHfwd: -44, lHdown: 32, rHfwd: 60, rHdown: 22 }),
+      kf(0.22, "expoOut", { rootX: 208, pelvisH: 76,  bodyPitch: -22, bodyYaw: 34, lumbarPitch: 10, chestPitch: 12, spineTwist: 40, headPitch: 18, lFx: 82, lFlift: 4, lFp: -22, rFx: -32, rFlift: 4, rFp: 66, lHfwd: 46, lHdown: 24, rHfwd: -56, rHdown: 42, rHand: "blade" }),
+      kf(0.54, "quadOut", { rootX: 292, pelvisH: 68,  bodyPitch: -30, bodyYaw: 38, lumbarPitch: 12, chestPitch: 14, spineTwist: 44, headPitch: 22, lFx: 88, lFlift: 4, lFp: -26, rFx: -36, rFlift: 4, rFp: 70, lHfwd: 52, lHdown: 22, rHfwd: -60, rHdown: 44, rHand: "blade" }),
+      kf(0.80, "backOut", { rootX: 332, pelvisH: 142, bodyPitch: 14,  bodyYaw: 28, lumbarPitch: 10, chestPitch: 8,  spineTwist: 34, headPitch: -12,lFx: 44, lFlift: 0, lFp: 0,   rFx: -42, rFlift: 0, rFp: 24, lHfwd: 54, lHdown: 28, rHfwd: 20, rHdown: 32, rHand: "fist" }),
+      kf(1.00, "sine",    { rootX: 336, pelvisH: 188, bodyPitch: 8,   bodyYaw: 26, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6, lFx: 34, lFlift: 0, lFp: 0,   rFx: -38, rFlift: 0, rFp: 10, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 })
+    ],
+    (i, t) => (t >= 0.18 && t <= 0.70) ? {
+      phase: "ground_slide",
+      fxList: [
+        { type: "groundBurst", dir: "back", origin: "lAnk", intensity: t < 0.52 ? 0.94 : 0.50, scale: 1.35 },
+        { type: "ribbon", joints: ["lAnk", "rWrs", "shoulder"], lag: 8, width: 11, intensity: 0.76 }
+      ],
+      ghosts: [
+        { frame: Math.max(0, i - 6), mode: "rim", alpha: 0.08 },
+        { frame: Math.max(0, i - 4), mode: "echo", alpha: 0.13 },
+        { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.19 }
+      ]
+    } : null
+  ),
+
+  M("move_18_wall_kick", "brake", "Wall + Jump", "18 — Wall-Plant Compression Rebound Kick", false, "ground", 44, 34,
+    ["44F (0.73s)", "Wall Mach Shock Collar", "Obake Leg Snap + Diagonal Ribbons"], "Ninja Gaiden / Smash Wall-Kick Rebound", [
+      kf(0.00, "quadIn",  { rootX: 170, pelvisH: 184, bodyPitch: -6, bodyYaw: 32, spineTwist: 36, lFx: 26, lFlift: 34, lFp: 14, rFx: -36, rFlift: 54,  rFp: 20, lHfwd: 46, lHdown: 22, rHfwd: -30, rHdown: 24 }),
+      kf(0.26, "quadOut", { rootX: 152, pelvisH: 162, bodyPitch: 24, bodyYaw: 38, lumbarPitch: 12, chestPitch: 10, spineTwist: 44, headPitch: -20, lFx: 46, lFlift: 96, lFp: 24, rFx: -42, rFlift: 144, rFp: 54, lHfwd: 52, lHdown: 24, rHfwd: -36, rHdown: 36 }),
+      kf(0.54, "expoOut", { rootX: 242, pelvisH: 256, bodyPitch: 30, bodyYaw: 24, lumbarPitch: 6,  chestPitch: 6,  spineTwist: 26, headPitch: -24, lFx: 60, lFlift: 172, lFp: 22, rFx: -76, rFlift: 108, rFp: 48, lHfwd: 66, lHdown: 12, rHfwd: -54, rHdown: 32 }),
+      kf(0.80, "spline",  { rootX: 302, pelvisH: 292, bodyPitch: 18, bodyYaw: 30, lumbarPitch: 8,  chestPitch: 7,  spineTwist: 34, headPitch: -14, lFx: 50, lFlift: 186, lFp: 24, rFx: -42, rFlift: 132, rFp: 30, lHfwd: 58, lHdown: 18, rHfwd: 24,  rHdown: 28 }),
+      kf(1.00, "sine",    { rootX: 326, pelvisH: 274, bodyPitch: 12, bodyYaw: 26, lumbarPitch: 6,  chestPitch: 6,  spineTwist: 32, headPitch: -8,  lFx: 42, lFlift: 150, lFp: 20, rFx: -30, rFlift: 120, rFp: 26, lHfwd: 56, lHdown: 22, rHfwd: 32,  rHdown: 26 })
+    ],
+    (i, t, _, N) => (t >= 0.28 && t <= 0.66) ? {
+      phase: "wall_rebound",
+      fxList: [
+        { type: "machCone", origin: "rAnk", pitch: -34, yaw: 0, radius: 36, length: 92, intensity: t < 0.44 ? 0.92 : 0.48 },
+        { type: "obakeLimb", a: "rKnee", b: "rAnk", lag: 3, intensity: 0.78 },
+        { type: "ribbon", joints: ["lAnk", "rAnk", "lWrs", "rWrs"], lag: 8, width: 11, intensity: 0.76 }
+      ],
+      ghosts: [
+        { frame: Math.round(0.26 * (N - 1)), mode: "rim", alpha: clamp(0.22 - (t - 0.28) * 0.35, 0.06, 0.19) },
+        { frame: Math.max(0, i - 3), mode: "echo", alpha: 0.14 }
+      ]
+    } : null
+  ),
+
+  // ================= GROUP 6: COMBO MOVEMENTS & CANCEL CHAINS (19-22) =================
+  M("move_19_wavedash", "combo", "→, ↓, ↘ (Wavedash)", "19 — Mishima Crouch-Dash Wave-Step", false, "ground", 36, 46,
+    ["36F (0.60s)", "+Z Foreground High-Evade Slip", "Mach Surge + Foreground Ribbons"], "Tekken Mishima Wavedash Combo Opener", [
+      kf(0.00, "quadIn",  { rootX: 168, rootZ: 0,  pelvisH: 186, bodyPitch: 10, bodyYaw: 26, bodyRoll: 0,  spineTwist: 32, lFx: 34, lFlift: 0,  rFx: -40, rFlift: 0, rFp: 12, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 }),
+      kf(0.20, "quadOut", { rootX: 204, rootZ: 14, pelvisH: 164, bodyPitch: 22, bodyYaw: 36, bodyRoll: 10, lumbarPitch: 10, chestPitch: 8, spineTwist: 42, lFx: 48, lFlift: 10, rFx: -48, rFlift: 0, rFp: 24, lHfwd: 64, lHdown: 22, rHfwd: 24, rHdown: 30 }),
+      kf(0.46, "expoOut", { rootX: 268, rootZ: 48, pelvisH: 116, bodyPitch: 26, bodyYaw: 46, bodyRoll: 16, lumbarPitch: 14, chestPitch: 12, spineTwist: 54, headPitch: -22, lFx: 56, lFlift: 0, rFx: -58, rFlift: 6, rFp: 42, lHfwd: 64, lHdown: 34, rHfwd: -38, rHdown: 34, lHand: "claw" }),
+      kf(0.74, "expoOut", { rootX: 312, rootZ: 16, pelvisH: 162, bodyPitch: 20, bodyYaw: 32, bodyRoll: 6,  lumbarPitch: 8,  chestPitch: 8,  spineTwist: 38, headPitch: -14, lFx: 46, lFlift: 0, rFx: -46, rFlift: 4, rFp: 22, lHfwd: 60, lHdown: 24, rHfwd: 26, rHdown: 28, lHand: "fist" }),
+      kf(1.00, "backOut", { rootX: 326, rootZ: 0,  pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, bodyRoll: 0,  lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lFx: 34, lFlift: 0, rFx: -40, rFlift: 0, rFp: 12, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 })
+    ],
+    (i, t) => (t >= 0.24 && t <= 0.78) ? {
+      phase: "wavedash_slip",
+      fxList: [
+        { type: "ribbon", joints: ["lWrs", "shoulder", "neckTop"], lag: 8, width: 11, intensity: 0.82 },
+        { type: "groundBurst", dir: "back", origin: "rAnk", intensity: 0.76, scale: 1.02 },
+        ...(t >= 0.44 && t <= 0.68 ? [{ type: "machCone", origin: "shoulder", pitch: -10, yaw: 0, radius: 34, length: 78, intensity: 0.78 }] : [])
+      ],
+      ghosts: [{ frame: Math.max(0, i - 5), mode: "rim", alpha: 0.12 }, { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.18 }]
+    } : null
+  ),
+
+  M("move_20_feint_cancel", "combo", "Dash → Cancel ←", "20 — Bait Lunge Feint into Back-Sway Cancel", false, "combo" === "dash" ? "ground" : "ground", 40, 20,
+    ["40F (0.67s)", "Frozen Forward Bait Rim Decoy", "Snap Back-Sway Cancel Whip"], "Boxing Feint / Anime Whiff-Bait Cancel", [
+      kf(0.00, "quadIn",  { rootX: 196, pelvisH: 186, bodyPitch: 10,  bodyYaw: 26, spineTwist: 32, lFx: 34, lFlift: 0, rFx: -40, rFlift: 0, rFp: 12, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 }),
+      kf(0.32, "expoOut", { rootX: 282, pelvisH: 146, bodyPitch: 36,  bodyYaw: 34, lumbarPitch: 12, chestPitch: 10, spineTwist: 44, headPitch: -26, lFx: 58, lFlift: 0, lFp: 0, rFx: -64, rFlift: 8, rFp: 34, lHfwd: 74, lHdown: 18, rHfwd: -38, rHdown: 34, lHand: "blade" }),
+      kf(0.60, "expoOut", { rootX: 204, pelvisH: 170, bodyPitch: -16, bodyYaw: 48, lumbarPitch: -4, chestPitch: -4, spineTwist: 54, headPitch: 10,  lFx: 56, lFlift: 18, lFp: 14, rFx: -46, rFlift: 0, rFp: 8, lHfwd: 62, lHdown: 14, rHfwd: 40, rHdown: 22, lHand: "fist" }),
+      kf(0.80, "backOut", { rootX: 186, pelvisH: 176, bodyPitch: 4,   bodyYaw: 34, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 38, headPitch: -2,  lFx: 36, lFlift: 0,  lFp: 0,  rFx: -42, rFlift: 0, rFp: 14, lHfwd: 58, lHdown: 22, rHfwd: 36, rHdown: 28 }),
+      kf(1.00, "sine",    { rootX: 188, pelvisH: 188, bodyPitch: 8,   bodyYaw: 26, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lFx: 34, lFlift: 0,  lFp: 0,  rFx: -40, rFlift: 0, rFp: 12, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 })
+    ],
+    (i, t, _, N) => {
+      if (t >= 0.14 && t <= 0.34) return {
+        phase: "feint_lunge",
+        fxList: [{ type: "ribbon", joints: ["lWrs", "shoulder"], lag: 6, width: 10, intensity: 0.68 }],
+        ghosts: [{ frame: Math.max(0, i - 4), mode: "echo", alpha: 0.14 }]
+      };
+      if (t > 0.34 && t <= 0.70) return {
+        phase: "snap_cancel",
+        fxList: [
+          { type: "groundBurst", dir: "front", origin: "lAnk", intensity: 0.84, scale: 1.12 },
+          { type: "obakeLimb", a: "lElb", b: "lWrs", lag: 3, intensity: 0.78 },
+          { type: "ribbon", joints: ["lWrs", "rWrs", "neckTop"], lag: 7, width: 11.5, intensity: 0.82 }
+        ],
+        ghosts: [
+          { frame: Math.round(0.32 * (N - 1)), mode: "rim", alpha: clamp(0.26 - (t - 0.34) * 0.40, 0.08, 0.22) },
+          { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.16 }
+        ]
+      };
+      return null;
+    }
+  ),
+
+  M("move_21_fast_fall_cancel", "combo", "Air ↓ (Fast-Fall)", "21 — Aerial Dive-Cancel Drop & Silent Snap", false, "ground", 36, 18,
+    ["36F (0.60s)", "Vertical Drop Tuck Ribbons", "Zero-Lag Floor Cushion"], "Smash Fast-Fall / Anime Instant Drop Cancel", [
+      kf(0.00, "quadIn",  { rootX: 248, pelvisH: 300, bodyPitch: 12, bodyYaw: 26, lumbarPitch: 6,  chestPitch: 6,  spineTwist: 32, lFx: 44, lFlift: 184, lFp: 24, rFx: -24, rFlift: 136, rFp: 28, lHfwd: 56, lHdown: 20, rHfwd: 32, rHdown: 26 }),
+      kf(0.22, "quadIn",  { rootX: 250, pelvisH: 238, bodyPitch: 28, bodyYaw: 24, lumbarPitch: 12, chestPitch: 10, spineTwist: 28, headPitch: -18, lFx: 40, lFlift: 120, lFp: 30, rFx: -26, rFlift: 106, rFp: 34, lHfwd: -34, lHdown: 38, rHfwd: -38, rHdown: 40 }),
+      kf(0.50, "expoOut", { rootX: 252, pelvisH: 118, bodyPitch: 20, bodyYaw: 34, lumbarPitch: 12, chestPitch: 10, spineTwist: 42, headPitch: -18, lFx: 44, lFlift: 0,   lFp: 0,  rFx: -48, rFlift: 0,   rFp: 42, lHfwd: 54, lHdown: 44, rHfwd: -42, rHdown: 38, lHand: "claw" }),
+      kf(0.72, "backOut", { rootX: 252, pelvisH: 108, bodyPitch: 18, bodyYaw: 34, lumbarPitch: 11, chestPitch: 9,  spineTwist: 40, headPitch: -16, lFx: 44, lFlift: 0,   lFp: 0,  rFx: -50, rFlift: 0,   rFp: 44, lHfwd: 56, lHdown: 48, rHfwd: -36, rHdown: 42, lHand: "claw" }),
+      kf(1.00, "backOut", { rootX: 252, pelvisH: 188, bodyPitch: 8,  bodyYaw: 26, lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32, headPitch: -6,  lFx: 34, lFlift: 0,   lFp: 0,  rFx: -38, rFlift: 0,   rFp: 10, lHfwd: 60, lHdown: 22, rHfwd: 32,  rHdown: 26, lHand: "fist" })
+    ],
+    (i, t) => {
+      const list = [];
+      if (t >= 0.14 && t <= 0.56) list.push({ type: "ribbon", joints: ["shL", "shR", "lWrs", "rWrs"], lag: 7, width: 11, intensity: 0.84 });
+      if (t >= 0.42 && t <= 0.72) list.push({ type: "groundBurst", dir: "bilateral", origin: "pelvis", intensity: 0.88, scale: 1.25 });
+      const ghosts = (t >= 0.16 && t <= 0.54) ? [{ frame: Math.max(0, i - 5), mode: "rim", alpha: 0.11 }, { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.18 }] : null;
+      return list.length ? { phase: t < 0.42 ? "fast_fall" : "silent_catch", fxList: list, ghosts } : null;
+    }
+  ),
+
+  M("move_22_z_weave_blitz", "combo", "Z-Weave Chain", "22 — 3D Depth Zig-Zag Step Blitz (-Z → +Z)", false, "ground", 45, 42,
+    ["45F (0.75s)", "Background -Z Shrink", "Looming +Z Foreground Cut", "Perspective-Scaled Depth Ribbons"], "Tekken / Anime 3D Sidestep Zig-Zag Blitz", [
+      kf(0.00, "quadIn",  { rootX: 192, rootZ: 0,    pelvisH: 186, bodyPitch: 10, bodyYaw: 26,  bodyRoll: 0,   spineTwist: 32, headPitch: -6,  headYaw: 10, lFx: 34, lFz: -14, rFx: -38, rFz: 16, rFp: 10, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 }),
+      kf(0.28, "expoOut", { rootX: 236, rootZ: -145, pelvisH: 152, bodyPitch: 26, bodyYaw: -38, bodyRoll: -18, lumbarPitch: 12, chestPitch: 10, spineTwist: -46, headYaw: 34, lFx: 46, lFz: -22, rFx: -44, rFz: 24, rFp: 24, lHfwd: 62, lHdown: 22, rHfwd: -24, rHdown: 34 }),
+      kf(0.60, "expoOut", { rootX: 294, rootZ: 155,  pelvisH: 154, bodyPitch: 30, bodyYaw: 54,  bodyRoll: 20,  lumbarPitch: 14, chestPitch: 12, spineTwist: 64,  headYaw: -28,lFx: 52, lFz: -24, rFx: -48, rFz: 26, rFp: 26, lHfwd: 66, lHdown: 20, rHfwd: -28, rHdown: 32, lHand: "blade" }),
+      kf(0.86, "backOut", { rootX: 306, rootZ: 10,   pelvisH: 182, bodyPitch: 12, bodyYaw: 28,  bodyRoll: 2,   lumbarPitch: 6,  chestPitch: 6,  spineTwist: 34,  headYaw: 8,  lFx: 36, lFz: -14, rFx: -38, rFz: 16, rFp: 12, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26, lHand: "fist" }),
+      kf(1.00, "sine",    { rootX: 306, rootZ: 0,    pelvisH: 188, bodyPitch: 8,  bodyYaw: 26,  bodyRoll: 0,   lumbarPitch: 4,  chestPitch: 6,  spineTwist: 32,  headYaw: 10, lFx: 34, lFz: -14, rFx: -38, rFz: 16, rFp: 10, lHfwd: 60, lHdown: 22, rHfwd: 32, rHdown: 26 })
+    ],
+    (i, t) => (t >= 0.14 && t <= 0.84) ? {
+      phase: t < 0.44 ? "weave_bg" : "weave_fg",
+      fxList: [
+        { type: "ribbon", joints: ["lWrs", "rWrs", "shoulder", "lAnk"], lag: 10, width: 13.5, intensity: 0.88 },
+        { type: "arc3d", origin: "pelvis", rIn: 46, rOut: 126, pitchStart: 8, yawStart: t < 0.44 ? 20 : -40, pitchEnd: -8, yawEnd: t < 0.44 ? -42 : 56, intensity: 0.84 }
+      ],
+      ghosts: [
+        { frame: 0, mode: "rim", alpha: clamp(0.22 - t * 0.16, 0.06, 0.18) },
+        { frame: Math.max(0, i - 6), mode: "echo", alpha: 0.10 },
+        { frame: Math.max(0, i - 4), mode: "rim", alpha: 0.14 },
+        { frame: Math.max(0, i - 2), mode: "echo", alpha: 0.20 }
+      ]
+    } : null
+  )
+];
+
+const SPRITE_DATA = {
+  character: "Shadow Ronin (Unarmed)",
+  style: "Unified 22-Movement Peak 3D-in-2D Rig — Hybrid Ground/Body 2-Bone IK, Catmull-Rom Splines & 5 Sakuga Trail/Smear Engines @ 60 FPS",
+  palette: PALETTE, projection: PROJECTION, bones: BONES, movements: MOVES
+};
+
+function solveTwoBoneIK(A, T, L1, L2, poleDir) {
+  const vec = sub3(T, A), d = len3(vec);
+  const minD = Math.abs(L1 - L2) + 4, maxD = (L1 + L2) * 0.996;
+  const dC = clamp(d, minD, maxD);
+  const u = d > 1e-5 ? scale3(vec, 1 / d) : { x: 0, y: 1, z: 0 };
+  const end = add3(A, scale3(u, dC));
+  const along = (L1 * L1 - L2 * L2 + dC * dC) / (2 * dC);
+  const perp = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+  let ortho = sub3(poleDir, scale3(u, dot3(poleDir, u)));
+  if (len3(ortho) < 1e-4) {
+    const fb = Math.abs(u.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+    ortho = sub3(fb, scale3(u, dot3(fb, u)));
+  }
+  const b = norm3(ortho);
+  return { mid: add3(add3(A, scale3(u, along)), scale3(b, perp)), end };
+}
+
+function footSoleHeight(pitchDeg) {
+  const fDir = dir3(pitchDeg, 0);
+  const cy = Math.max(0.35, Math.abs(Math.cos(d2r(pitchDeg))));
+  return Math.max(5.5, -10 * fDir.y + 7.2 * cy, 19 * fDir.y + 7.2 * cy, 31 * fDir.y + 4.8 * cy);
+}
+
+function solvePose3D(pose) {
+  const gY = PROJECTION.groundY, isBodySpace = pose.space === "body";
+  const buildUpper = (pelvY) => {
+    const pelvis = { x: pose.rootX, y: pelvY, z: pose.rootZ || 0 };
+    const hipR = add3(pelvis, rotateLocal({ x: 0, y: 0, z: +BONES.hipHalf }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll));
+    const hipL = add3(pelvis, rotateLocal({ x: 0, y: 0, z: -BONES.hipHalf }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll));
+    const lPitch = pose.bodyPitch + pose.lumbarPitch, lYaw = pose.bodyYaw + pose.lumbarYaw, lRoll = pose.bodyRoll + pose.lumbarRoll;
+    const waist = add3(pelvis, rotateLocal({ x: 0, y: -BONES.lumbar, z: 0 }, lPitch, lYaw, lRoll));
+    const cPitch = lPitch + pose.chestPitch, cYaw = pose.spineTwist, cRoll = lRoll + pose.chestRoll;
+    const shoulder = add3(waist, rotateLocal({ x: 0, y: -BONES.chest, z: 0 }, cPitch, cYaw, cRoll));
+    const shR = add3(shoulder, rotateLocal({ x: 0, y: 0, z: +BONES.shHalf }, cPitch, cYaw, cRoll));
+    const shL = add3(shoulder, rotateLocal({ x: 0, y: 0, z: -BONES.shHalf }, cPitch, cYaw, cRoll));
+    const hPitch = pose.bodyPitch + pose.headPitch, hYaw = pose.bodyYaw + pose.headYaw;
+    const neckTop = add3(shoulder, rotateLocal({ x: 0, y: -BONES.neck, z: 0 }, hPitch, hYaw, pose.bodyRoll * 0.4));
+    return { pelvis, hipR, hipL, waist, shoulder, shR, shL, neckTop, cPitch, cYaw, cRoll, hPitch, hYaw };
+  };
+
+  let up = buildUpper(gY - pose.pelvisH);
+  let lFootDir, rFootDir, lAnkTarget, rAnkTarget;
+  if (!isBodySpace) {
+    const lSole = footSoleHeight(pose.lFp), rSole = footSoleHeight(pose.rFp);
+    lAnkTarget = { x: pose.rootX + pose.lFx, y: gY - lSole - Math.max(0, pose.lFlift), z: (pose.rootZ || 0) + pose.lFz };
+    rAnkTarget = { x: pose.rootX + pose.rFx, y: gY - rSole - Math.max(0, pose.rFlift), z: (pose.rootZ || 0) + pose.rFz };
+    lFootDir = dir3(pose.lFp, pose.bodyYaw + pose.lFyaw - 26);
+    rFootDir = dir3(pose.rFp, pose.bodyYaw + pose.rFyaw - 26);
+    const maxLeg = (BONES.thigh + BONES.shin) * 0.992;
+    const maxD = Math.max(pose.lFlift < 4 ? len3(sub3(lAnkTarget, up.hipL)) : 0, pose.rFlift < 4 ? len3(sub3(rAnkTarget, up.hipR)) : 0);
+    if (maxD > maxLeg) up = buildUpper(gY - pose.pelvisH + Math.min(28, maxD - maxLeg + 2));
+  } else {
+    lAnkTarget = add3(up.pelvis, rotateLocal({ x: pose.lBdx, y: pose.lBdy, z: pose.lBdz }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll));
+    rAnkTarget = add3(up.pelvis, rotateLocal({ x: pose.rBdx, y: pose.rBdy, z: pose.rBdz }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll));
+    lAnkTarget.y = Math.min(lAnkTarget.y, gY - footSoleHeight(pose.lFp + pose.bodyPitch * 0.3));
+    rAnkTarget.y = Math.min(rAnkTarget.y, gY - footSoleHeight(pose.rFp + pose.bodyPitch * 0.3));
+    lFootDir = rotateLocal(dir3(pose.lFp, pose.lFyaw - 26), pose.bodyPitch, pose.bodyYaw, pose.bodyRoll);
+    rFootDir = rotateLocal(dir3(pose.rFp, pose.rFyaw - 26), pose.bodyPitch, pose.bodyYaw, pose.bodyRoll);
+  }
+
+  const lLeg = solveTwoBoneIK(up.hipL, lAnkTarget, BONES.thigh, BONES.shin, rotateLocal({ x: 1.0, y: -0.10, z: -0.26 }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll));
+  const rLeg = solveTwoBoneIK(up.hipR, rAnkTarget, BONES.thigh, BONES.shin, rotateLocal({ x: 1.0, y: -0.10, z: +0.26 }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll));
+
+  const armPitch = isBodySpace ? pose.bodyPitch : pose.bodyPitch * 0.55;
+  const lWrsTarget = add3(up.shoulder, rotateLocal({ x: pose.lHfwd, y: pose.lHdown, z: pose.lHside }, armPitch, up.cYaw, pose.bodyRoll * 0.5));
+  const rWrsTarget = add3(up.shoulder, rotateLocal({ x: pose.rHfwd, y: pose.rHdown, z: pose.rHside }, armPitch, up.cYaw, pose.bodyRoll * 0.5));
+  const lArm = solveTwoBoneIK(up.shL, lWrsTarget, BONES.upperArm, BONES.forearm, rotateLocal({ x: -1.0, y: 0.25, z: -0.45 }, armPitch, up.cYaw, pose.bodyRoll * 0.5));
+  const rArm = solveTwoBoneIK(up.shR, rWrsTarget, BONES.upperArm, BONES.forearm, rotateLocal({ x: -1.0, y: 0.25, z: +0.45 }, armPitch, up.cYaw, pose.bodyRoll * 0.5));
+
+  const soleNorm = isBodySpace ? rotateLocal({ x: 0, y: 1, z: 0 }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll) : { x: 0, y: 1, z: 0 };
+
+  const sv = pose.sashVec || { x: -22, y: 18, z: -8 };
+  const svRot = isBodySpace ? rotateLocal(sv, pose.bodyPitch * 0.4, 0, 0) : sv;
+  const sashAnchor = add3(up.pelvis, rotateLocal({ x: -6, y: 2, z: -BONES.hipHalf * 0.8 }, pose.bodyPitch, pose.bodyYaw, pose.bodyRoll));
+  const sashMid = add3(sashAnchor, scale3(svRot, 0.52));
+  const sashTip1 = add3(sashAnchor, svRot);
+  const sashTip2 = add3(sashAnchor, { x: svRot.x * 0.78 - 6, y: svRot.y * 0.85 + 8, z: svRot.z * 0.8 - 6 });
+
+  const w = {
+    pelvis: up.pelvis, waist: up.waist, hipR: up.hipR, hipL: up.hipL,
+    shoulder: up.shoulder, shR: up.shR, shL: up.shL, neckTop: up.neckTop,
+    lKnee: lLeg.mid, lAnk: lLeg.end, rKnee: rLeg.mid, rAnk: rLeg.end,
+    lElb: lArm.mid, lWrs: lArm.end, rElb: rArm.mid, rWrs: rArm.end,
+    sashAnchor, sashMid, sashTip1, sashTip2, lFootDir, rFootDir, soleNorm,
+    meta: { cYaw: up.cYaw, hPitch: up.hPitch, hYaw: up.hYaw }
+  };
+  const p = {};
+  for (const k of Object.keys(w)) {
+    if (k !== "lFootDir" && k !== "rFootDir" && k !== "soleNorm" && k !== "meta") p[k] = project3(w[k]);
+  }
+  return { w, p };
+}
+
+function drawAnatomicalLimb3D(ctx, p1, p2, r1, r2, bulgeF, bulgeB, posF, posB) {
+  const sr1 = r1 * p1.sc, sr2 = r2 * p2.sc, dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+  if (len < 1.0) { ctx.beginPath(); ctx.arc((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5, Math.max(sr1, sr2), 0, Math.PI * 2); ctx.fill(); return; }
+  const ux = dx / len, uy = dy / len, bnx = -uy, bny = ux, fnx = uy, fny = -ux;
+  const scF = p1.sc * (1 - posF) + p2.sc * posF, scB = p1.sc * (1 - posB) + p2.sc * posB;
+  const rF = sr1 * (1 - posF) + sr2 * posF + bulgeF * scF, rB = sr1 * (1 - posB) + sr2 * posB + bulgeB * scB;
+  ctx.beginPath();
+  ctx.moveTo(p1.x + fnx * sr1, p1.y + fny * sr1);
+  ctx.quadraticCurveTo(p1.x + dx * posF + fnx * rF, p1.y + dy * posF + fny * rF, p2.x + fnx * sr2, p2.y + fny * sr2);
+  const ang = Math.atan2(dy, dx);
+  ctx.arc(p2.x, p2.y, sr2, ang - Math.PI / 2, ang + Math.PI / 2, false);
+  ctx.quadraticCurveTo(p1.x + dx * posB + bnx * rB, p1.y + dy * posB + bny * rB, p1.x + bnx * sr1, p1.y + bny * sr1);
+  ctx.arc(p1.x, p1.y, sr1, ang + Math.PI / 2, ang - Math.PI / 2, false);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawJointCap3D(ctx, pPrev, pJoint, pNext, radius, sharp) {
+  const v1x = pJoint.x - pPrev.x, v1y = pJoint.y - pPrev.y, v2x = pNext.x - pJoint.x, v2y = pNext.y - pJoint.y;
+  const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+  if (l1 < 2 || l2 < 2) return;
+  const dot = (v1x / l1) * (v2x / l2) + (v1y / l1) * (v2y / l2);
+  if (dot > 0.86) return;
+  let bx = v1x / l1 - v2x / l2, by = v1y / l1 - v2y / l2;
+  const bl = Math.hypot(bx, by); if (bl < 0.01) return;
+  bx /= bl; by /= bl;
+  const px = -by, py = bx, r = radius * pJoint.sc, tip = r * (1.0 + sharp * Math.min(1, (0.86 - dot) * 0.9));
+  ctx.beginPath();
+  ctx.moveTo(pJoint.x + px * r * 0.85, pJoint.y + py * r * 0.85);
+  ctx.quadraticCurveTo(pJoint.x + bx * tip, pJoint.y + by * tip, pJoint.x - px * r * 0.85, pJoint.y - py * r * 0.85);
+  ctx.arc(pJoint.x, pJoint.y, r * 0.85, Math.atan2(-py, -px), Math.atan2(py, px), false);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawTorso3D(ctx, p, pelvisYaw, lumbarYaw, chestYaw) {
+  const pyaw = d2r(pelvisYaw), wyaw = d2r(lumbarYaw), cyaw = d2r(chestYaw);
+  const wPe = Math.hypot(15.2 * Math.sin(pyaw), 13.6 * Math.cos(pyaw)) * p.pelvis.sc;
+  const wWa = Math.hypot(12.2 * Math.sin(wyaw), 11.2 * Math.cos(wyaw)) * p.waist.sc;
+  const wCh = Math.hypot(22.2 * Math.sin(cyaw), 18.2 * Math.cos(cyaw)) * p.shoulder.sc;
+  const wSh = Math.hypot(20.8 * Math.sin(cyaw), 17.0 * Math.cos(cyaw)) * p.shoulder.sc;
+  const perp = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.max(1, Math.hypot(dx, dy)); return { ux: dx / l, uy: dy / l, rnx: -dy / l, rny: dx / l, lnx: dy / l, lny: -dx / l }; };
+  const bLow = perp(p.pelvis, p.waist), bMid = perp(p.pelvis, p.shoulder), bHi = perp(p.waist, p.shoulder);
+  const ch = { x: p.waist.x + (p.shoulder.x - p.waist.x) * 0.56, y: p.waist.y + (p.shoulder.y - p.waist.y) * 0.56 };
+
+  ctx.beginPath();
+  ctx.moveTo(p.pelvis.x + bLow.lnx * wPe, p.pelvis.y + bLow.lny * wPe);
+  ctx.quadraticCurveTo(p.waist.x + bMid.lnx * wWa, p.waist.y + bMid.lny * wWa, ch.x + bHi.lnx * wCh, ch.y + bHi.lny * wCh);
+  ctx.lineTo(p.shoulder.x + bHi.lnx * wSh, p.shoulder.y + bHi.lny * wSh);
+  ctx.quadraticCurveTo(p.shoulder.x + bHi.ux * (9.5 * p.shoulder.sc), p.shoulder.y + bHi.uy * (9.5 * p.shoulder.sc), p.shoulder.x + bHi.rnx * wSh, p.shoulder.y + bHi.rny * wSh);
+  ctx.lineTo(ch.x + bHi.rnx * wCh, ch.y + bHi.rny * wCh);
+  ctx.quadraticCurveTo(p.waist.x + bMid.rnx * wWa, p.waist.y + bMid.rny * wWa, p.pelvis.x + bLow.rnx * wPe, p.pelvis.y + bLow.rny * wPe);
+  ctx.arc(p.pelvis.x, p.pelvis.y, wPe, Math.atan2(bLow.rny, bLow.rnx), Math.atan2(bLow.lny, bLow.lnx), false);
+  ctx.closePath(); ctx.fill();
+
+  ctx.beginPath();
+  ctx.ellipse(p.shoulder.x + bHi.ux * (3.5 * p.shoulder.sc), p.shoulder.y + bHi.uy * (3.5 * p.shoulder.sc), wSh * 1.01, 7.6 * p.shoulder.sc, Math.atan2(bHi.rny, bHi.rnx), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(p.shL.x, p.shL.y, 10.6 * p.shL.sc, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.shR.x, p.shR.y, 10.8 * p.shR.sc, 0, Math.PI * 2); ctx.fill();
+  drawAnatomicalLimb3D(ctx, p.shoulder, p.neckTop, 9.0, 7.6, 0.5, 0.3, 0.45, 0.45);
+}
+
+const HEAD_PROFILE = [[-9,2],[-8,-8],[-12,-18],[-16,-28],[-22,-41],[-13,-43],[-15,-51],[-3,-49],[3,-51],[8,-47],[21,-47],[16,-42],[22,-36],[17,-32],[16,-28],[20,-22],[16,-20],[16,-16],[15,-12],[11,-9],[9,-2],[10,2]];
+const HEAD_FRONT = [[-9,2],[-9,-8],[-14,-18],[-15,-28],[-18,-41],[-12,-44],[-11,-51],[-3,-48],[0,-52],[3,-48],[11,-51],[12,-44],[18,-41],[15,-28],[15,-23],[14,-18],[13,-14],[11,-11],[8,-8],[9,-5],[9,-1],[9,2]];
+function drawHead3D(ctx, neckTop, totalHeadPitch, totalHeadYaw) {
+  const c = Math.cos(d2r(totalHeadYaw)), pBlend = Math.abs(c), sgn = c >= 0 ? 1 : -1;
+  ctx.save(); ctx.translate(neckTop.x, neckTop.y);
+  ctx.rotate(d2r(totalHeadPitch * (c >= 0 ? 1 : -1)));
+  ctx.scale(sgn * neckTop.sc, neckTop.sc);
+  ctx.beginPath();
+  for (let i = 0; i < HEAD_PROFILE.length; i++) {
+    const x = pBlend * HEAD_PROFILE[i][0] + (1 - pBlend) * HEAD_FRONT[i][0];
+    const y = pBlend * HEAD_PROFILE[i][1] + (1 - pBlend) * HEAD_FRONT[i][1];
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function drawHand3D(ctx, wrist, elbow, sc, style = "fist") {
+  ctx.save(); ctx.translate(wrist.x, wrist.y); ctx.rotate(Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x)); ctx.scale(sc, sc);
+  ctx.beginPath();
+  if (style === "blade") {
+    ctx.moveTo(-4,-4); ctx.lineTo(14,-5); ctx.quadraticCurveTo(22,-3,23,1); ctx.quadraticCurveTo(18,5,8,6); ctx.lineTo(4,12); ctx.quadraticCurveTo(-2,11,-4,5);
+  } else if (style === "claw") {
+    ctx.moveTo(-4,-4); ctx.lineTo(10,-9); ctx.lineTo(17,-6); ctx.lineTo(11,-3); ctx.lineTo(20,0); ctx.lineTo(11,3); ctx.lineTo(18,6); ctx.lineTo(7,7); ctx.lineTo(4,12); ctx.quadraticCurveTo(-2,11,-4,5);
+  } else {
+    ctx.moveTo(-4,-5); ctx.lineTo(9,-6); ctx.quadraticCurveTo(14,-4,14,2); ctx.quadraticCurveTo(13,7,7,8); ctx.lineTo(2,8); ctx.lineTo(4,11); ctx.quadraticCurveTo(-2,12,-4,6);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function drawFoot3D(ctx, wAnk, pAnk, fd, soleNorm) {
+  const pToe = project3(add3(wAnk, scale3(fd, 31))), pBall = project3(add3(wAnk, scale3(fd, 19))), pHeel = project3(add3(wAnk, scale3(fd, -10)));
+  const pSoleRef = project3(add3(wAnk, scale3(soleNorm || { x: 0, y: 1, z: 0 }, 10)));
+  const dx = pToe.x - pHeel.x, dy = pToe.y - pHeel.y, len = Math.max(8, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len;
+  let nx = -uy, ny = ux;
+  if ((pSoleRef.x - pAnk.x) * nx + (pSoleRef.y - pAnk.y) * ny < 0) { nx = -nx; ny = -ny; }
+  const sc = pAnk.sc, sole = 6.8 * sc, inst = (5.2 + 2.4 * Math.abs(fd.z)) * sc;
+  ctx.beginPath();
+  ctx.moveTo(pHeel.x - nx * inst * 0.55, pHeel.y - ny * inst * 0.55);
+  ctx.quadraticCurveTo(pAnk.x + ux * 7 * sc - nx * inst, pAnk.y + uy * 7 * sc - ny * inst, pToe.x + nx * sole * 0.42, pToe.y + ny * sole * 0.42);
+  ctx.quadraticCurveTo(pToe.x + nx * sole, pToe.y + ny * sole, pBall.x + nx * sole, pBall.y + ny * sole);
+  ctx.quadraticCurveTo((pHeel.x + pBall.x) * 0.5 + nx * sole * 0.72, (pHeel.y + pBall.y) * 0.5 + ny * sole * 0.72, pHeel.x + nx * sole, pHeel.y + ny * sole);
+  ctx.quadraticCurveTo(pHeel.x - ux * 3.5 * sc, pHeel.y, pHeel.x - nx * inst * 0.55, pHeel.y - ny * inst * 0.55);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawSash3D(ctx, pAnchor, pMid, pTip1, pTip2) {
+  const rib = (tip, wB) => {
+    const mx = pMid ? (pMid.x * 0.65 + (pAnchor.x + tip.x) * 0.175) : (pAnchor.x + tip.x) * 0.5;
+    const my = pMid ? (pMid.y * 0.65 + (pAnchor.y + tip.y) * 0.175) : (pAnchor.y + tip.y) * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(pAnchor.x, pAnchor.y - wB * pAnchor.sc);
+    ctx.quadraticCurveTo(mx, my - 4.5 * pAnchor.sc, tip.x, tip.y);
+    ctx.quadraticCurveTo(mx, my + 3.5 * pAnchor.sc, pAnchor.x, pAnchor.y + 2.2 * pAnchor.sc);
+    ctx.closePath(); ctx.fill();
+  };
+  rib(pTip1, 7.6); if (pTip2) rib(pTip2, 5.0);
+}
+
+// ================= 5 MOVE-SPECIFIC SAKUGA TRAIL & SMEAR ENGINES =================
+function pushJointRibbon(queue, move, frameIdx, fx) {
+  const solvedArr = SOLVED_CACHE.get(move);
+  if (!solvedArr) return;
+  const N = move.frameCount, lag = fx.lag || 7, baseW = fx.width || 10, intensity = fx.intensity || 0.75;
+  const windShiftX = fx.windShiftX || 0;
+
+  for (const jKey of fx.joints) {
+    const pts3 = [];
+    for (let k = lag; k >= 0; k--) {
+      let idx = frameIdx - k;
+      if (idx < 0) { if (move.loop) idx = (idx + N) % N; else continue; }
+      const wPt = solvedArr[idx].w[jKey];
+      if (!wPt) continue;
+      const shifted = windShiftX ? { x: wPt.x + k * windShiftX, y: wPt.y, z: wPt.z } : wPt;
+      if (pts3.length === 0 || len3(sub3(shifted, pts3[pts3.length - 1])) > 1.8) pts3.push(shifted);
+    }
+    if (pts3.length < 2) continue;
+
+    const pts2 = pts3.map(project3), left = [], right = [];
+    for (let k = 0; k < pts2.length; k++) {
+      const u = k / (pts2.length - 1);
+      const prev = pts2[Math.max(0, k - 1)], next = pts2[Math.min(pts2.length - 1, k + 1)];
+      let tx = next.x - prev.x, ty = next.y - prev.y;
+      const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+      const nx = -ty, ny = tx;
+      const halfW = baseW * 0.5 * Math.pow(u, 0.85) * (1 - 0.14 * u * u) * pts2[k].sc;
+      left.push({ x: pts2[k].x + nx * halfW, y: pts2[k].y + ny * halfW });
+      right.push({ x: pts2[k].x - nx * halfW, y: pts2[k].y - ny * halfW });
+    }
+
+    for (let k = 0; k < pts2.length - 1; k++) {
+      const u = (k + 0.5) / (pts2.length - 1);
+      queue.push({
+        z: (pts3[k].z + pts3[k + 1].z) * 0.5 - 1.5,
+        draw: ctx => {
+          ctx.save();
+          ctx.globalAlpha = 0.36 * u * intensity; ctx.fillStyle = PALETTE.smearSweep;
+          ctx.beginPath();
+          ctx.moveTo(left[k].x, left[k].y); ctx.lineTo(left[k + 1].x, left[k + 1].y);
+          ctx.lineTo(right[k + 1].x, right[k + 1].y); ctx.lineTo(right[k].x, right[k].y);
+          ctx.closePath(); ctx.fill();
+          if (u > 0.25) {
+            ctx.globalAlpha = 0.65 * u * intensity; ctx.strokeStyle = PALETTE.smearCore;
+            ctx.lineWidth = (1.0 + 1.8 * u) * pts2[k + 1].sc;
+            ctx.beginPath(); ctx.moveTo(pts2[k].x, pts2[k].y); ctx.lineTo(pts2[k + 1].x, pts2[k + 1].y); ctx.stroke();
+            ctx.globalAlpha = 0.56 * u * intensity; ctx.strokeStyle = PALETTE.smearGlint;
+            ctx.lineWidth = 1.4 * pts2[k + 1].sc;
+            ctx.beginPath(); ctx.moveTo(left[k].x, left[k].y); ctx.lineTo(left[k + 1].x, left[k + 1].y); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      });
+    }
+  }
+}
+
+function pushObakeLimb(queue, move, frameIdx, fx) {
+  const solvedArr = SOLVED_CACHE.get(move);
+  if (!solvedArr) return;
+  const N = move.frameCount, lag = fx.lag || 3;
+  let prevIdx = frameIdx - lag;
+  if (prevIdx < 0) prevIdx = move.loop ? (prevIdx + N) % N : 0;
+  const wPrev = solvedArr[prevIdx].w, wCur = solvedArr[frameIdx].w;
+  const Ap = project3(wPrev[fx.a]), Bp = project3(wPrev[fx.b]);
+  const Ac = project3(wCur[fx.a]), Bc = project3(wCur[fx.b]);
+  if (Math.hypot(Bc.x - Bp.x, Bc.y - Bp.y) < 6) return;
+
+  const intensity = fx.intensity || 0.80;
+  const midB = { x: (Bp.x + Bc.x) * 0.5 + (Bc.x - Ac.x) * 0.12, y: (Bp.y + Bc.y) * 0.5 + (Bc.y - Ac.y) * 0.12 };
+  const midA = { x: (Ap.x + Ac.x) * 0.5, y: (Ap.y + Ac.y) * 0.5 };
+
+  queue.push({
+    z: (wPrev[fx.b].z + wCur[fx.b].z) * 0.5 - 1,
+    draw: ctx => {
+      ctx.save();
+      ctx.globalAlpha = 0.36 * intensity; ctx.fillStyle = PALETTE.smearSweep;
+      ctx.beginPath();
+      ctx.moveTo(Ap.x, Ap.y); ctx.quadraticCurveTo(midA.x, midA.y, Ac.x, Ac.y);
+      ctx.lineTo(Bc.x, Bc.y); ctx.quadraticCurveTo(midB.x, midB.y, Bp.x, Bp.y);
+      ctx.closePath(); ctx.fill();
+      [0.92, 0.68, 0.42].forEach((f, idx) => {
+        const s0 = { x: lerp(Ap.x, Bp.x, f), y: lerp(Ap.y, Bp.y, f) };
+        const s1 = { x: lerp(Ac.x, Bc.x, f), y: lerp(Ac.y, Bc.y, f) };
+        const mc = { x: (s0.x + s1.x) * 0.5 + (Bc.x - Ac.x) * 0.10 * f, y: (s0.y + s1.y) * 0.5 + (Bc.y - Ac.y) * 0.10 * f };
+        ctx.globalAlpha = (idx === 0 ? 0.78 : 0.48) * intensity;
+        ctx.strokeStyle = idx === 0 ? PALETTE.smearCore : (idx === 1 ? PALETTE.smearSteel : PALETTE.smearGlint);
+        ctx.lineWidth = (idx === 0 ? 3.2 : 1.8) * Bc.sc;
+        ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.quadraticCurveTo(mc.x, mc.y, s1.x, s1.y); ctx.stroke();
+      });
+      ctx.restore();
+    }
+  });
+}
+
+function pushGroundBurst(queue, w, fx) {
+  const pt3 = w[fx.origin || "pelvis"] || w.pelvis;
+  const g3 = { x: pt3.x, y: PROJECTION.groundY, z: pt3.z };
+  const pg = project3(g3), sc = pg.sc * (fx.scale || 1.0), intensity = fx.intensity || 0.8;
+
+  const drawWing = (ctx, dirSign) => {
+    const len = 58 * sc, h = 24 * sc;
+    ctx.globalAlpha = 0.34 * intensity; ctx.fillStyle = PALETTE.smearSweep;
+    ctx.beginPath(); ctx.moveTo(pg.x, pg.y);
+    ctx.quadraticCurveTo(pg.x + dirSign * len * 0.48, pg.y - h * 1.15, pg.x + dirSign * len, pg.y - h * 0.45);
+    ctx.quadraticCurveTo(pg.x + dirSign * len * 0.55, pg.y - h * 0.15, pg.x, pg.y);
+    ctx.closePath(); ctx.fill();
+
+    ctx.globalAlpha = 0.72 * intensity; ctx.strokeStyle = PALETTE.smearCore; ctx.lineWidth = 2.4 * sc;
+    ctx.beginPath(); ctx.moveTo(pg.x + dirSign * 4 * sc, pg.y - 1);
+    ctx.quadraticCurveTo(pg.x + dirSign * len * 0.52, pg.y - h * 0.92, pg.x + dirSign * len * 1.05, pg.y - h * 0.52); ctx.stroke();
+
+    ctx.globalAlpha = 0.52 * intensity; ctx.strokeStyle = PALETTE.smearGlint; ctx.lineWidth = 1.4 * sc;
+    ctx.beginPath(); ctx.moveTo(pg.x + dirSign * 8 * sc, pg.y - 4 * sc);
+    ctx.quadraticCurveTo(pg.x + dirSign * len * 0.45, pg.y - h * 1.18, pg.x + dirSign * len * 0.88, pg.y - h * 0.78); ctx.stroke();
+  };
+
+  queue.push({
+    z: g3.z + 3,
+    draw: ctx => {
+      ctx.save();
+      if (fx.dir === "bilateral" || fx.dir === "back") drawWing(ctx, -1);
+      if (fx.dir === "bilateral" || fx.dir === "front") drawWing(ctx, +1);
+      ctx.restore();
+    }
+  });
+}
+
+function pushMachCone(queue, w, fx) {
+  const origin = w[fx.origin || "shoulder"] || w.shoulder, d = dir3(fx.pitch || 0, fx.yaw || 0);
+  const pO = project3(origin), pBack = project3(add3(origin, scale3(d, -(fx.length || 90))));
+  const ang = Math.atan2(pO.y - pBack.y, pO.x - pBack.x), sc = pO.sc, rad = (fx.radius || 38) * sc, intensity = fx.intensity || 0.88;
+
+  queue.push({
+    z: origin.z + 1,
+    draw: ctx => {
+      ctx.save(); ctx.translate(pO.x, pO.y); ctx.rotate(ang);
+      for (let ring = 0; ring < 2; ring++) {
+        const rx = (-ring * 24) * sc, rRad = rad * (1 - ring * 0.24);
+        ctx.globalAlpha = (0.64 - ring * 0.18) * intensity;
+        ctx.strokeStyle = ring === 0 ? PALETTE.smearCore : PALETTE.smearGlint;
+        ctx.lineWidth = (3.0 - ring * 1.2) * sc;
+        ctx.beginPath(); ctx.ellipse(rx, 0, 10 * sc, rRad, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      const len = (fx.length || 90) * sc;
+      [-0.95, -0.55, 0.55, 0.95].forEach((f, idx) => {
+        ctx.globalAlpha = (idx === 0 || idx === 3 ? 0.55 : 0.72) * intensity;
+        ctx.strokeStyle = (idx === 0 || idx === 3) ? PALETTE.smearGlint : PALETTE.smearCore;
+        ctx.lineWidth = (idx === 1 || idx === 2 ? 2.4 : 1.5) * sc;
+        ctx.beginPath(); ctx.moveTo(4 * sc, rad * f * 0.42); ctx.lineTo(-len * (0.75 + 0.25 * Math.abs(f)), rad * f * 1.24); ctx.stroke();
+      });
+      ctx.restore();
+    }
+  });
+}
+
+function pushHelix3D(queue, w, fx) {
+  const origin = w[fx.origin || "shoulder"] || w.shoulder;
+  const steps = 28, len = fx.length || 170, rad = fx.radius || 34, turns = fx.turns || 1.7;
+  const phase0 = fx.phase || 0, intensity = fx.intensity || 0.9;
+
+  for (let strand = 0; strand < 2; strand++) {
+    const pOff = phase0 + strand * Math.PI, pts3 = [], pts2 = [];
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, th = u * Math.PI * 2 * turns + pOff;
+      const r = rad * (0.45 + 0.65 * Math.sin(u * Math.PI * 0.9));
+      const pt = { x: origin.x + 28 - u * len, y: origin.y + Math.sin(th) * r, z: origin.z + Math.cos(th) * r };
+      pts3.push(pt); pts2.push(project3(pt));
+    }
+    for (let i = 0; i < steps; i++) {
+      const u = (i + 0.5) / steps, fade = Math.sin(u * Math.PI);
+      queue.push({
+        z: (pts3[i].z + pts3[i + 1].z) * 0.5,
+        draw: ctx => {
+          ctx.save();
+          ctx.globalAlpha = 0.34 * fade * intensity; ctx.strokeStyle = PALETTE.smearSweep;
+          ctx.lineWidth = (8.5 * fade + 2) * pts2[i].sc;
+          ctx.beginPath(); ctx.moveTo(pts2[i].x, pts2[i].y); ctx.lineTo(pts2[i + 1].x, pts2[i + 1].y); ctx.stroke();
+          ctx.globalAlpha = 0.78 * fade * intensity; ctx.strokeStyle = strand === 0 ? PALETTE.smearCore : PALETTE.smearGlint;
+          ctx.lineWidth = (strand === 0 ? 3.0 : 2.0) * fade * pts2[i].sc;
+          ctx.beginPath(); ctx.moveTo(pts2[i].x, pts2[i].y); ctx.lineTo(pts2[i + 1].x, pts2[i + 1].y); ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+  }
+}
+
+function pushArc3D(queue, w, fx) {
+  const origin = w[fx.origin || "pelvis"] || w.pelvis, intensity = fx.intensity || 0.85;
+  const steps = 22, ptsOut = [], ptsIn = [], wOut = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, pitch = lerp(fx.pitchStart, fx.pitchEnd, t), yaw = lerp(fx.yawStart, fx.yawEnd, t);
+    const d = dir3(pitch, yaw), swell = Math.pow(Math.sin(t * Math.PI * 0.90), 0.72);
+    const ro = fx.rOut * (0.94 + 0.06 * swell), ri = ro - (ro - fx.rIn) * Math.max(0.06, swell);
+    const wo = add3(origin, scale3(d, ro));
+    wOut.push(wo); ptsOut.push(project3(wo)); ptsIn.push(project3(add3(origin, scale3(d, ri))));
+  }
+  for (let i = 0; i < steps; i++) {
+    const t = (i + 0.5) / steps, o1 = ptsOut[i], o2 = ptsOut[i + 1], n1 = ptsIn[i], n2 = ptsIn[i + 1];
+    queue.push({
+      z: (wOut[i].z + wOut[i + 1].z) * 0.5,
+      draw: ctx => {
+        ctx.save(); ctx.globalAlpha = 0.42 * intensity; ctx.fillStyle = PALETTE.smearSweep;
+        ctx.beginPath(); ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y); ctx.lineTo(n2.x, n2.y); ctx.lineTo(n1.x, n1.y); ctx.closePath(); ctx.fill();
+        if (t > 0.14) {
+          ctx.globalAlpha = (0.64 + 0.24 * t) * intensity; ctx.strokeStyle = PALETTE.smearCore;
+          [0.95, 0.72].forEach((f, idx) => {
+            ctx.lineWidth = (idx === 0 ? 3.2 : 1.8) * ((o1.sc + o2.sc) * 0.5);
+            ctx.beginPath(); ctx.moveTo(n1.x + (o1.x - n1.x) * f, n1.y + (o1.y - n1.y) * f); ctx.lineTo(n2.x + (o2.x - n2.x) * f, n2.y + (o2.y - n2.y) * f); ctx.stroke();
+          });
+        }
+        if (t > 0.30) {
+          ctx.globalAlpha = 0.52 * intensity; ctx.strokeStyle = PALETTE.smearGlint; ctx.lineWidth = 1.8 * o2.sc;
+          ctx.beginPath(); ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    });
+  }
+}
+
+function enqueueMoveFX(queue, move, frameIdx, fxList, w) {
+  if (!fxList) return;
+  for (const fx of fxList) {
+    if (fx.type === "ribbon") pushJointRibbon(queue, move, frameIdx, fx);
+    else if (fx.type === "obakeLimb") pushObakeLimb(queue, move, frameIdx, fx);
+    else if (fx.type === "groundBurst") pushGroundBurst(queue, w, fx);
+    else if (fx.type === "machCone") pushMachCone(queue, w, fx);
+    else if (fx.type === "helix3d") pushHelix3D(queue, w, fx);
+    else if (fx.type === "arc3d") pushArc3D(queue, w, fx);
+  }
+}
+
+function renderRigCore(ctx, pose, move, frameIdx, fxList, isGhost, cachedSolved) {
+  const { w, p } = cachedSolved || solvePose3D(pose);
+  const queue = [], push = (z, fn) => queue.push({ z, draw: fn });
+  if (!isGhost && fxList) enqueueMoveFX(queue, move, frameIdx, fxList, w);
+
+  push((w.hipL.z + w.lKnee.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.hipL, p.lKnee, 15.0, 9.4, 4.2, 1.8, 0.38, 0.44); });
+  push((w.lKnee.z + w.lAnk.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.lKnee, p.lAnk, 9.4, 5.6, 0.4, 5.0, 0.42, 0.28); drawJointCap3D(c, p.hipL, p.lKnee, p.lAnk, 9.4, 0.26); });
+  push(w.lAnk.z + 2, c => { c.fillStyle = PALETTE.silhouette; drawFoot3D(c, w.lAnk, p.lAnk, w.lFootDir, w.soleNorm); });
+
+  push((w.hipR.z + w.rKnee.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.hipR, p.rKnee, 15.2, 9.4, 4.4, 1.8, 0.38, 0.44); });
+  push((w.rKnee.z + w.rAnk.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.rKnee, p.rAnk, 9.4, 5.6, 0.4, 5.2, 0.42, 0.28); drawJointCap3D(c, p.hipR, p.rKnee, p.rAnk, 9.4, 0.26); });
+  push(w.rAnk.z + 2, c => { c.fillStyle = PALETTE.silhouette; drawFoot3D(c, w.rAnk, p.rAnk, w.rFootDir, w.soleNorm); });
+
+  push((w.shL.z + w.lElb.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.shL, p.lElb, 10.2, 7.4, 2.2, 1.8, 0.46, 0.46); });
+  push((w.lElb.z + w.lWrs.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.lElb, p.lWrs, 7.4, 4.8, 2.4, 1.2, 0.28, 0.30); drawJointCap3D(c, p.shL, p.lElb, p.lWrs, 7.4, 0.34); });
+  push(w.lWrs.z + 2, c => { c.fillStyle = PALETTE.silhouette; drawHand3D(c, p.lWrs, p.lElb, p.lWrs.sc, pose.lHand); });
+
+  push((w.shR.z + w.rElb.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.shR, p.rElb, 10.4, 7.4, 2.2, 1.8, 0.46, 0.46); });
+  push((w.rElb.z + w.rWrs.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawAnatomicalLimb3D(c, p.rElb, p.rWrs, 7.4, 4.8, 2.4, 1.2, 0.28, 0.30); drawJointCap3D(c, p.shR, p.rElb, p.rWrs, 7.4, 0.34); });
+  push(w.rWrs.z + 2, c => { c.fillStyle = PALETTE.silhouette; drawHand3D(c, p.rWrs, p.rElb, p.rWrs.sc, pose.rHand); });
+
+  push((w.pelvis.z + w.shoulder.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawTorso3D(c, p, pose.bodyYaw, pose.bodyYaw + pose.lumbarYaw, w.meta.cYaw); });
+  push(w.neckTop.z + 1, c => { c.fillStyle = PALETTE.silhouette; drawHead3D(c, p.neckTop, w.meta.hPitch, w.meta.hYaw); });
+  push((w.sashAnchor.z + w.sashTip1.z) * 0.5, c => { c.fillStyle = PALETTE.silhouette; drawSash3D(c, p.sashAnchor, p.sashMid, p.sashTip1, p.sashTip2); });
+
+  queue.sort((a, b) => a.z - b.z);
+  for (const item of queue) item.draw(ctx);
+}
+
+const ghostCanvas = document.createElement("canvas");
+ghostCanvas.width = 512; ghostCanvas.height = 512;
+const gCtx = ghostCanvas.getContext("2d");
+
+function renderTintedGhost(gPose, cached, fillColor) {
+  gCtx.clearRect(0, 0, 512, 512);
+  gCtx.globalCompositeOperation = "source-over";
+  renderRigCore(gCtx, gPose, null, 0, null, true, cached);
+  gCtx.globalCompositeOperation = "source-in";
+  gCtx.fillStyle = fillColor;
+  gCtx.fillRect(0, 0, 512, 512);
+  gCtx.globalCompositeOperation = "source-over";
+}
+
+function drawCharacterFrame3D(ctx, move, frame, offsetX, offsetY, renderGhosts = true, renderSmears = true) {
+  const solvedArr = SOLVED_CACHE.get(move);
+  ctx.save(); ctx.translate(offsetX, offsetY);
+  if (renderGhosts && frame.ghosts && frame.ghosts.length > 0) {
+    for (const g of frame.ghosts) {
+      const refIdx = clamp(g.frame, 0, move.frameCount - 1);
+      const ref = move.frames[refIdx] || frame;
+      const useCached = (!g.dx && !g.dy && solvedArr) ? solvedArr[refIdx] : null;
+      const gPose = Object.assign({}, ref.pose);
+      if (g.dx) gPose.rootX = (gPose.rootX || 0) + g.dx;
+      if (g.dy) gPose.pelvisH = (gPose.pelvisH || 0) - g.dy;
+      const solvedG = useCached || solvePose3D(gPose);
+      const anchor = solvedG.p.pelvis;
+      const alpha = g.alpha != null ? g.alpha : 0.14;
+
+      const drawStamped = (dxShift, aVal) => {
+        ctx.save();
+        ctx.globalAlpha = aVal;
+        if (g.stretchX && g.stretchX !== 1) {
+          ctx.translate(anchor.x + dxShift, anchor.y);
+          ctx.scale(g.stretchX, 1);
+          ctx.translate(-anchor.x, -anchor.y);
+          ctx.drawImage(ghostCanvas, 0, 0);
+        } else {
+          ctx.drawImage(ghostCanvas, dxShift, 0);
+        }
+        ctx.restore();
+      };
+
+      if (g.mode === "rim") {
+        renderTintedGhost(gPose, solvedG, PALETTE.rimEdge);
+        drawStamped(2.5, alpha * 0.95);
+        renderTintedGhost(gPose, solvedG, PALETTE.rimCore);
+        drawStamped(0, alpha * 0.85);
+      } else {
+        renderTintedGhost(gPose, solvedG, PALETTE.echoFill);
+        drawStamped(0, alpha);
+      }
+    }
+  }
+  const curSolved = solvedArr ? solvedArr[frame.index] : null;
+  renderRigCore(ctx, frame.pose, move, frame.index, renderSmears ? frame.fxList : null, false, curSolved);
+  ctx.restore();
+}
+
+function renderAtlasToCanvas(canvas, move, cellSize) {
+  const scale = cellSize / 512;
+  canvas.width = move.cols * cellSize;
+  canvas.height = move.rows * cellSize;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = PALETTE.background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  move.frames.forEach(frame => {
+    ctx.save();
+    ctx.translate(frame.col * cellSize, frame.row * cellSize);
+    ctx.scale(scale, scale);
+    drawCharacterFrame3D(ctx, move, frame, 0, 0, true, true);
+    ctx.restore();
+  });
+}
+
+const exportCanvas = document.createElement("canvas");
+function downloadFullSheet(move) {
+  renderAtlasToCanvas(exportCanvas, move, 512);
+  exportCanvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.download = move.filename;
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }, "image/png");
+}
+
+const sheetsContainer = document.getElementById("sheetsContainer");
+const previewSelector = document.getElementById("previewSelector");
+const previewInfo = document.getElementById("previewInfo");
+const cardNodes = [], selectorBtns = [], pendingThumbs = [];
+
+SPRITE_DATA.movements.forEach((mv, idx) => {
+  const card = document.createElement("div");
+  card.className = "sheet-card" + (mv.category === "dash" ? " dash-card" : mv.category === "combo" ? " combo-card" : "");
+  card.dataset.cat = mv.category;
+  const head = document.createElement("div");
+  head.className = "sheet-head";
+  head.innerHTML = `<div><div class="sheet-title">${mv.name}<span class="tag ${mv.category}">${mv.category}</span><span class="tag frames">${mv.frameCount}F @ 60FPS</span><span class="tag input">${mv.input}</span></div><div class="sheet-meta">${mv.inspiration} · ${mv.loop ? "Seamless Loop" : "One-Shot"} · ${(mv.frameCount / 60).toFixed(2)}s · ${mv.cols}×${mv.rows} Atlas (${mv.sheetSize.w}×${mv.sheetSize.h} export) · ${mv.properties.join(" · ")}</div></div>`;
+  const dlBtn = document.createElement("button");
+  dlBtn.textContent = `Download PNG (${mv.sheetSize.w}×${mv.sheetSize.h})`;
+  dlBtn.onclick = () => downloadFullSheet(mv);
+  head.appendChild(dlBtn);
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "sheet-canvas";
+  pendingThumbs.push({ canvas, mv });
+  card.appendChild(head);
+  card.appendChild(canvas);
+  sheetsContainer.appendChild(card);
+  cardNodes.push(card);
+
+  const pBtn = document.createElement("button");
+  if (mv.category === "dash") pBtn.className = "dash-btn";
+  else if (mv.category === "combo") pBtn.className = "combo-btn";
+  pBtn.dataset.cat = mv.category;
+  pBtn.textContent = `${idx + 1}. ${mv.input}`;
+  pBtn.title = mv.name;
+  pBtn.onclick = () => selectPreview(idx);
+  previewSelector.appendChild(pBtn);
+  selectorBtns.push(pBtn);
+});
+
+function renderNextThumb(i = 0) {
+  if (i >= pendingThumbs.length) return;
+  const item = pendingThumbs[i];
+  renderAtlasToCanvas(item.canvas, item.mv, 256);
+  setTimeout(() => renderNextThumb(i + 1), 16);
+}
+renderNextThumb(0);
+
+let activeCat = "all", activeMoveIdx = 9, activeFrameIdx = 0, isPlaying = true, speedMult = 1.0, showSmears = true, showGhosts = true, onionSkin = false, showGuide = true;
+let lastTick = performance.now(), accumMs = 0;
+const previewCanvas = document.getElementById("previewCanvas"), pCtx = previewCanvas.getContext("2d");
+
+document.querySelectorAll(".flt-btn").forEach(btn => {
+  btn.onclick = () => {
+    activeCat = btn.dataset.cat;
+    document.querySelectorAll(".flt-btn").forEach(b => b.classList.toggle("active", b === btn));
+    cardNodes.forEach(c => c.classList.toggle("hidden", activeCat !== "all" && c.dataset.cat !== activeCat));
+    let firstVisible = -1;
+    selectorBtns.forEach((b, i) => {
+      const vis = activeCat === "all" || b.dataset.cat === activeCat;
+      b.style.display = vis ? "" : "none";
+      if (vis && firstVisible === -1) firstVisible = i;
+    });
+    if (activeCat !== "all" && SPRITE_DATA.movements[activeMoveIdx].category !== activeCat && firstVisible >= 0) selectPreview(firstVisible);
+  };
+});
+
+document.getElementById("btnDownloadAll").onclick = () => {
+  SPRITE_DATA.movements.forEach((mv, i) => setTimeout(() => downloadFullSheet(mv), i * 260));
+};
+document.getElementById("btnDownloadJson").onclick = () => {
+  const a = document.createElement("a");
+  a.download = "shadow_ronin_22_movements_peak_60fps.json";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(SPRITE_DATA, null, 2)], { type: "application/json" }));
+  a.click();
+};
+document.getElementById("btnCopyJson").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(SPRITE_DATA, null, 2));
+    const b = document.getElementById("btnCopyJson");
+    b.textContent = "Copied!";
+    setTimeout(() => { b.textContent = "Copy JSON"; }, 1400);
+  } catch (e) {}
+};
+
+function renderPreview() {
+  const mv = SPRITE_DATA.movements[activeMoveIdx], frame = mv.frames[activeFrameIdx];
+  pCtx.fillStyle = PALETTE.background;
+  pCtx.fillRect(0, 0, 512, 512);
+  if (onionSkin) {
+    const prevIdx = (activeFrameIdx + mv.frameCount - 2) % mv.frameCount;
+    if (mv.loop || activeFrameIdx > 1) {
+      pCtx.save(); pCtx.globalAlpha = 0.20;
+      drawCharacterFrame3D(pCtx, mv, mv.frames[prevIdx], 0, 0, false, false);
+      pCtx.restore();
+    }
+  }
+  drawCharacterFrame3D(pCtx, mv, frame, 0, 0, showGhosts, showSmears);
+  if (showGuide) {
+    const { p } = SOLVED_CACHE.get(mv)[activeFrameIdx];
+    pCtx.save();
+    pCtx.strokeStyle = "rgba(255,255,255,0.28)"; pCtx.lineWidth = 1;
+    pCtx.beginPath(); pCtx.moveTo(20, 446); pCtx.lineTo(492, 446); pCtx.stroke();
+    const link = (a, b, col) => { pCtx.strokeStyle = col; pCtx.beginPath(); pCtx.moveTo(a.x, a.y); pCtx.lineTo(b.x, b.y); pCtx.stroke(); };
+    pCtx.lineWidth = 1.4;
+    link(p.pelvis, p.waist, "rgba(156,212,255,0.7)");
+    link(p.waist, p.shoulder, "rgba(156,212,255,0.7)");
+    link(p.hipL, p.lKnee, "rgba(167,232,190,0.65)"); link(p.lKnee, p.lAnk, "rgba(167,232,190,0.65)");
+    link(p.hipR, p.rKnee, "rgba(255,190,115,0.72)"); link(p.rKnee, p.rAnk, "rgba(255,190,115,0.72)");
+    link(p.shL, p.lElb, "rgba(167,232,190,0.55)"); link(p.lElb, p.lWrs, "rgba(167,232,190,0.55)");
+    link(p.shR, p.rElb, "rgba(255,190,115,0.62)"); link(p.rElb, p.rWrs, "rgba(255,190,115,0.62)");
+
+    pCtx.fillStyle = "rgba(13,18,25,0.82)"; pCtx.fillRect(14, 14, 348, 48);
+    pCtx.fillStyle = "#e7ecf2"; pCtx.font = "bold 13px system-ui, sans-serif";
+    pCtx.fillText(`F${activeFrameIdx + 1}/${mv.frameCount} · ${frame.phase.toUpperCase()} · Z=${Math.round(frame.pose.rootZ || 0)}`, 24, 34);
+    pCtx.font = "11.5px system-ui, sans-serif";
+    pCtx.fillStyle = mv.category === "dash" ? "#ffb3bf" : mv.category === "combo" ? "#ffd49c" : "#9cd4ff";
+    pCtx.fillText(`${mv.input} · 60 FPS · FX: ${(frame.fxList || []).map(f => f.type).join("+") || "clean"}`, 24, 51);
+    pCtx.restore();
+  }
+}
+
+function selectPreview(idx) {
+  activeMoveIdx = idx; activeFrameIdx = 0; accumMs = 0; lastTick = performance.now();
+  selectorBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
+  const mv = SPRITE_DATA.movements[idx];
+  previewInfo.textContent = `${mv.name} · ${mv.input} · ${mv.frameCount}F @ 60 FPS (${(mv.frameCount / 60).toFixed(2)}s) · ${mv.properties.join(" · ")}`;
+  renderPreview();
+}
+function togglePlayPause() {
+  isPlaying = !isPlaying;
+  const b = document.getElementById("btnPlayPause");
+  b.textContent = isPlaying ? "Pause" : "Play";
+  b.classList.toggle("active", isPlaying);
+  lastTick = performance.now(); accumMs = 0;
+}
+function stepFrame(dir) {
+  isPlaying = false;
+  const b = document.getElementById("btnPlayPause");
+  b.textContent = "Play"; b.classList.remove("active");
+  const len = SPRITE_DATA.movements[activeMoveIdx].frameCount;
+  activeFrameIdx = (activeFrameIdx + dir + len) % len;
+  renderPreview();
+}
+
+document.getElementById("btnPlayPause").onclick = togglePlayPause;
+document.getElementById("btnPrev").onclick = () => stepFrame(-1);
+document.getElementById("btnNext").onclick = () => stepFrame(1);
+document.querySelectorAll(".spd-btn").forEach(btn => {
+  btn.onclick = () => {
+    speedMult = parseFloat(btn.dataset.spd);
+    document.querySelectorAll(".spd-btn").forEach(b => b.classList.toggle("active", b === btn));
+  };
+});
+document.getElementById("btnSmears").onclick = () => {
+  showSmears = !showSmears;
+  const b = document.getElementById("btnSmears");
+  b.textContent = `Ribbons & Smears: ${showSmears ? "ON" : "OFF"}`;
+  b.classList.toggle("active", showSmears);
+  renderPreview();
+};
+document.getElementById("btnGhosts").onclick = () => {
+  showGhosts = !showGhosts;
+  const b = document.getElementById("btnGhosts");
+  b.textContent = `Echo & Rim Ghosts: ${showGhosts ? "ON" : "OFF"}`;
+  b.classList.toggle("active", showGhosts);
+  renderPreview();
+};
+document.getElementById("btnOnion").onclick = () => {
+  onionSkin = !onionSkin;
+  const b = document.getElementById("btnOnion");
+  b.textContent = `Onion Skin: ${onionSkin ? "ON" : "OFF"}`;
+  b.classList.toggle("active", onionSkin);
+  renderPreview();
+};
+document.getElementById("btnDebug").onclick = () => {
+  showGuide = !showGuide;
+  const b = document.getElementById("btnDebug");
+  b.textContent = `3D IK Rig Debug: ${showGuide ? "ON" : "OFF"}`;
+  b.classList.toggle("active", showGuide);
+  renderPreview();
+};
+
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); stepFrame(-1); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); stepFrame(1); }
+  else if (e.code === "ArrowUp") { e.preventDefault(); selectPreview((activeMoveIdx - 1 + SPRITE_DATA.movements.length) % SPRITE_DATA.movements.length); }
+  else if (e.code === "ArrowDown") { e.preventDefault(); selectPreview((activeMoveIdx + 1) % SPRITE_DATA.movements.length); }
+});
+
+function tickPreview(now) {
+  const dt = Math.min(80, now - lastTick);
+  lastTick = now;
+  if (isPlaying) {
+    const mv = SPRITE_DATA.movements[activeMoveIdx];
+    const stepMs = (1000 / 60) / speedMult;
+    accumMs += dt;
+    if (accumMs >= stepMs) {
+      const steps = Math.floor(accumMs / stepMs);
+      accumMs -= steps * stepMs;
+      activeFrameIdx = (activeFrameIdx + steps) % mv.frameCount;
+      renderPreview();
+    }
+  }
+  requestAnimationFrame(tickPreview);
+}
+
+selectPreview(9);
+requestAnimationFrame(tickPreview);
+</script>
+</body>
+</html>

@@ -26,6 +26,7 @@ import type { SfxName } from '../audio/audio'
 // sheathed (empty-hand) stance inside Player.pickHeavy/pickLight.
 import { MOVES, UNARMED_ULT } from './moveset'
 import { RONIN_ATTACKS } from './ronin'
+import { SHADOW_FIST_ATTACKS } from './shadow-fists'
 
 export type AttackKind =
   | 'light' | 'heavy' | 'launcher' | 'air' | 'slam' | 'dash'
@@ -1938,6 +1939,10 @@ export const ATTACKS: Record<string, AttackDef> = {
    * combat/ronin-sakuga.ts); cinematic finisher tier for BOTH stances
    * (empty-hand variants live in MOVES — unarmedAttack swaps by id) */
   ...RONIN_ATTACKS,
+  /* THE SHADOW FIST SET — the uploaded punch/kick animator transcribed 1:1
+   * (clips in anim/shadow-clips.ts, defs in combat/shadow-fists.ts); the
+   * sheathed J-string/K-routes pick them (Player.pickPunch / pickKick). */
+  ...SHADOW_FIST_ATTACKS,
 }
 
 /** Authored autonomous body travel. Each curve begins almost still during

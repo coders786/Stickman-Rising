@@ -15,7 +15,6 @@ import {drawArticulatedHand} from '../anim/humanoid'
 import {drawDetail,sheatheDetail,DRAW_CLEAR,DRAW_GRIP,SHEATHE_MEET,SHEATHE_SEAT} from '../anim/draw-detail'
 import {equipmentClip} from '../anim/equipment-motion'
 import {handPose,unarmedAttack,UNARMED_PUNCH_CHARGE,UNARMED_KICK_CHARGE,UNARMED_PARRY,UNARMED_ULT,UNARMED_FLOURISH_CLIP,CHARGED_PUNCH,CHARGED_KICK} from '../combat/unarmed'
-import {ABC_FLASH_STRAIGHT} from '../combat/moveset'
 import {ComboDirector,type Requires} from '../combat/combo-director'
 import type {Clip,PlayOpts} from '../anim/animator'
 import { DashBody } from '../physics/dash-body'
@@ -2662,7 +2661,9 @@ export class Player {
     const forward=ax!==0&&Math.sign(ax)===this.face
     if(!this.grounded){
       this.airIndex=(this.airIndex%2)+1
-      return unarmedAttack(this.airIndex===1?ATTACKS.a2:ATTACKS.airElbow)
+      // THE SHADOW SET (combat/shadow-fists.ts): air J,J is the transcribed
+      // AIR SNAP JAB → AIR FOREGROUND HOOK string (punch_21/22).
+      return unarmedAttack(this.airIndex===1?ATTACKS.shAirSnapJab:ATTACKS.shAirFgHook)
     }
     if(forward&&ay>.4){
       const base=unarmedAttack(ATTACKS.launcher)
@@ -2679,19 +2680,19 @@ export class Player {
     if(ay<-.4)return unarmedAttack(ATTACKS.launcher)
     if(ay>.4)return unarmedAttack(ATTACKS.ironRoot)
     if(ax!==0)return unarmedAttack(ATTACKS.retreat)
+    // THE SHADOW SET (combat/shadow-fists.ts): neutral J,J,J,J,J is the
+    // transcribed 5-hit repetitive key-press string — SNAP JAB → CROSS →
+    // HOOK → LIVER-BLOW → DEATHFIST (the reference's "P (Hit 1..5)").
     if(w.time-this.lastLightAt>1.05)this.lightIndex=0
-    this.lightIndex=(this.lightIndex%3)+1
-    const id=this.lightIndex===1?'l1':this.lightIndex===2?'l2':'h3'
-    const base=unarmedAttack(ATTACKS[id])
-    return this.lightIndex===3?{...base,id:'flashPunchFinish',label:'FLASH PUNCH FINISH',
-      clip:ABC_FLASH_STRAIGHT,
-      hit:{...base.hit,dmg:25,heavy:true,breakGuard:true,
-        start:ABC_FLASH_STRAIGHT.dur*.46,end:ABC_FLASH_STRAIGHT.dur*.46+.1},
-      chain:['l1','launcher']}:base
+    this.lightIndex=(this.lightIndex%5)+1
+    const shadowId=['shJab','shCross','shHook','shLiver','shDeathfist'][this.lightIndex-1]
+    return unarmedAttack(ATTACKS[shadowId]??ATTACKS.l1)
   }
 
-  /** Empty-hand K lane: legs only. Neutral presses rotate through roundhouse,
-   * hook and axe-kick; directional presses provide approach/launcher routes. */
+  /** Empty-hand K lane: legs only. THE SHADOW SET — neutral presses cycle
+   * FLAMINGO ROUNDHOUSE → UP FLASH KICK → AXE CRESCENT; directionals route
+   * the transcribed kicks: forward=FRONT THRUST, down=STATURE SWEEP,
+   * back=360° BACKLASH (combat/shadow-fists.ts). */
   private pickKick(w:WorldRef):AttackDef {
     const ax=w.input.axisX(),ay=w.input.axisY()
     const forward=ax!==0&&Math.sign(ax)===this.face
@@ -2706,12 +2707,17 @@ export class Player {
       return {...base,id:'skyRocketKick',label:'SKY ROCKET KICK',
         hit:{...base.hit,dmg:27,launch:440,kbY:-230,heavy:true,hitstop:.09},moveY:-150,chain:['a3','dive']}
     }
-    if(forward)return unarmedAttack(ATTACKS.stepKick)
-    if(ay>.4)return unarmedAttack(ATTACKS.axeKick)
-    if(ax!==0)return unarmedAttack(ATTACKS.spinHook)
+    // THE SHADOW SET (combat/shadow-fists.ts): the transcribed kick routes —
+    // FRONT THRUST (forward, kick_01), STATURE SWEEP (down, kick_02),
+    // 360° BACKLASH (back, kick_05); neutral cycles FLAMINGO ROUNDHOUSE →
+    // UP FLASH KICK (launcher) → AXE CRESCENT (kick_03/07/06).
+    if(forward)return unarmedAttack(ATTACKS.shFrontThrust)
+    if(ay>.4)return unarmedAttack(ATTACKS.shStatureSweep)
+    if(ax!==0)return unarmedAttack(ATTACKS.shBacklash)
     if(w.time-this.lastHeavyAt>1.15)this.heavyIndex=0
     this.heavyIndex=(this.heavyIndex%3)+1
-    return unarmedAttack(this.heavyIndex===1?ATTACKS.h2:this.heavyIndex===2?ATTACKS.spinHook:ATTACKS.axeKick)
+    const kickId=['shFlamingo','shUpFlashKick','shAxeCrescent'][this.heavyIndex-1]
+    return unarmedAttack(ATTACKS[kickId]??ATTACKS.h2)
   }
 
   /** Heavy CHAIN: Kiri Oroshi → Tsuki → Grand Slam. Sequential like the
@@ -2722,9 +2728,11 @@ export class Player {
     // unchanged): K+down axe kick · K+back spinning hook · K+forward stop kick.
     if (!this.swordDrawn && this.grounded) {
       const ax = w.input.axisX(), ay = w.input.axisY()
-      if (ay > 0.4) return ATTACKS.axeKick
-      if (ax !== 0 && Math.sign(ax) !== this.face) return ATTACKS.spinHook
-      if (ax !== 0 && Math.sign(ax) === this.face) return ATTACKS.stepKick
+      // THE SHADOW SET routes (mirrored from pickKick): down = AXE CRESCENT,
+      // back = 360° BACKLASH, forward = FRONT THRUST.
+      if (ay > 0.4) return ATTACKS.shAxeCrescent
+      if (ax !== 0 && Math.sign(ax) !== this.face) return ATTACKS.shBacklash
+      if (ax !== 0 && Math.sign(ax) === this.face) return ATTACKS.shFrontThrust
     }
     if (w.time - this.lastHeavyAt > 1.15) this.heavyIndex = 0
     // THE SHADOW RONIN SET: the 4th heavy of the chain is the OMEGA HORIZON

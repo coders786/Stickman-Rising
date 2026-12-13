@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shadow Ronin — 3D-in-2D 28-Punch &amp; Combo Animator</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #12151a; color: #e7ecf2; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+.header { max-width: 1380px; margin: 0 auto 20px; padding-bottom: 16px; border-bottom: 1px solid #2a313c; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+h1 { margin: 0; font-size: 20px; letter-spacing: 0.04em; }
+.sub { margin: 4px 0 0; font-size: 13px; color: #95a2b3; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+button { background: #252f3d; color: #eef3f8; border: 1px solid #465a7a; border-radius: 6px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+button:hover { background: #344257; }
+button.primary { background: #465a7a; border-color: #6d88b0; }
+button.primary:hover { background: #566e94; }
+button.active { background: #465a7a; border-color: #a6bee2; }
+button.power-btn { border-color: #9e6b3b; background: #362619; color: #ffd7a6; }
+button.power-btn:hover { background: #4c3522; }
+button.power-btn.active { background: #704924; border-color: #ffbe73; }
+.container { max-width: 1380px; margin: 0 auto; display: grid; gap: 18px; }
+.preview-box { background: #1a1f27; border: 1px solid #2b323e; border-radius: 10px; padding: 16px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
+.preview-wrap { width: 300px; height: 300px; border-radius: 8px; overflow: hidden; border: 1px solid #3c4654; flex-shrink: 0; }
+#previewCanvas { width: 100%; height: 100%; display: block; }
+.preview-controls { display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 300px; }
+.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.label-sm { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8c99aa; margin-right: 4px; }
+.sheet-card { background: #1a1f27; border: 1px solid #2b323e; border-radius: 10px; padding: 16px; }
+.sheet-card.special-card { border-color: #6b4c2e; background: #1e1b18; }
+.sheet-card.hidden { display: none; }
+.sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sheet-title { font-size: 15px; font-weight: 700; }
+.tag { display: inline-block; margin-left: 7px; padding: 2px 7px; border-radius: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+.tag.light { background: #233f5a; color: #9cd4ff; }
+.tag.heavy { background: #4c232d; color: #ffb3bf; }
+.tag.special { background: #5a3818; color: #ffd49c; }
+.tag.air { background: #223c42; color: #96ecff; }
+.tag.frames { background: #2a303a; color: #c7d1de; }
+.tag.input { background: #26362c; color: #a7e8be; }
+.sheet-meta { font-size: 12px; color: #8f9cad; margin-top: 3px; }
+.sheet-canvas { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid #3c4654; }
+.kbd-hint { font-size: 11.5px; color: #7e8b9c; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>SHADOW RONIN — 3D-IN-2D 28-PUNCH &amp; COMBO STRING ANIMATOR</h1>
+    <p class="sub">Mid-Grey (#808080) · Zero Text on Exports · 20 Combo/Skill/Arrow/Dash/Power-Hold + 8 Airborne Air-Enemy Punches (28 Total)</p>
+  </div>
+  <div class="toolbar">
+    <button class="primary" id="btnDownloadAll">Download All 28 PNGs</button>
+    <button id="btnDownloadJson">Download JSON</button>
+    <button id="btnCopyJson">Copy JSON</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="preview-box">
+    <div class="preview-wrap"><canvas id="previewCanvas" width="512" height="512"></canvas></div>
+    <div class="preview-controls">
+      <div class="sheet-title">Live Punch Combo Workbench (Separate from Clean Exports)</div>
+      <div class="control-row" id="filterBar">
+        <span class="label-sm">Filter:</span>
+        <button class="flt-btn active" data-cat="all">All (28)</button>
+        <button class="flt-btn" data-cat="combo">Combo 1–5</button>
+        <button class="flt-btn" data-cat="skill">Skills 6–10</button>
+        <button class="flt-btn" data-cat="arrow">Arrows 11–16</button>
+        <button class="flt-btn" data-cat="dash">Dash &amp; Hold 17–20</button>
+        <button class="flt-btn" data-cat="air">Airborne 21–28</button>
+      </div>
+      <div class="control-row" id="previewSelector"></div>
+      <div class="control-row">
+        <span class="label-sm">Transport:</span>
+        <button id="btnPrev">◀ Prev</button>
+        <button id="btnPlayPause" class="active">Pause</button>
+        <button id="btnNext">Next ▶</button>
+        <span class="label-sm" style="margin-left:8px;">Speed:</span>
+        <button class="spd-btn" data-spd="0.25">0.25×</button>
+        <button class="spd-btn" data-spd="0.5">0.5×</button>
+        <button class="spd-btn active" data-spd="1">1.0×</button>
+        <button class="spd-btn" data-spd="1.5">1.5×</button>
+      </div>
+      <div class="control-row">
+        <span class="label-sm">Game FX:</span>
+        <button id="btnMicroStop" class="active">Micro-Stops: ON</button>
+        <button id="btnGhosts" class="active">Trail Ghosts: ON</button>
+        <button id="btnOnion">Onion Skin: OFF</button>
+        <button id="btnDebug" class="active">3D Rig Debug: ON</button>
+      </div>
+      <div class="sheet-meta" id="previewInfo"></div>
+      <div class="kbd-hint">Keys: [← / →] Step Frame · [↑ / ↓] Switch Punch · [Space] Play / Pause</div>
+    </div>
+  </div>
+  <div id="sheetsContainer" class="container" style="margin:0;"></div>
+</div>
+
+<script>
+const BASE_POSE = {
+  rootX: 216, rootZ: 0, anchor: "l_foot", airY: 0,
+  pelvisYaw: 18, spineTwist: 0, torsoPitch: -86, torsoLeanYaw: 0,
+  headPitch: -88, headYaw: 8,
+  lThighP: 62, lThighY: 10, lShinP: 82, lShinY: 170, lFootP: 0, lFootY: 10, lPlanted: true,
+  rThighP: 66, rThighY: -166, rShinP: 64, rShinY: -168, rFootP: 0, rFootY: -165, rPlanted: false,
+  rUarmP: 66, rUarmY: 22, rFarmP: -36, rFarmY: 16, rHand: "fist",
+  lUarmP: 68, lUarmY: -14, lFarmP: -42, lFarmY: 10, lHand: "fist",
+  scabP: 24, scabLocalY: -168, sashP: -4, sashLocalY: -175
+};
+const ST = { anchor: "l_foot", lThighP: 62, lThighY: 10, lShinP: 82, lShinY: 170, lFootP: 0, lFootY: 10, lPlanted: true, rThighP: 66, rThighY: -166, rShinP: 64, rShinY: -168, rFootP: 0, rFootY: -165, rPlanted: false };
+const CR = { anchor: "l_foot", lThighP: 44, lThighY: 12, lShinP: 78, lShinY: 170, lFootP: 0, lFootY: 10, lPlanted: true, rThighP: 54, rThighY: -164, rShinP: 48, rShinY: -168, rFootP: 14, rFootY: -165, rPlanted: false };
+const LN = { anchor: "l_foot", lThighP: 38, lThighY: 12, lShinP: 80, lShinY: 170, lFootP: 0, lFootY: 10, lPlanted: true, rThighP: 50, rThighY: -166, rShinP: 48, rShinY: -168, rFootP: 14, rFootY: -165, rPlanted: false };
+const AR = { anchor: "pelvis", lThighP: 46, lThighY: -16, lShinP: 84, lShinY: 168, lFootP: 38, lFootY: -12, lPlanted: false, rThighP: 32, rThighY: 18, rShinP: 82, rShinY: 168, rFootP: 34, rFootY: 16, rPlanted: false };
+
+function A(id, cat, weight, input, name, hitLevel, startupF, activeF, recoveryF, properties, inspiration, rawFrames) {
+  const frames = rawFrames.map(([phase, ms, stop, pOv, smear, ghosts], idx) => {
+    const pose = Object.assign({}, BASE_POSE, pOv);
+    return {
+      index: idx, phase, durationMs: ms, hitstopMs: stop || 0,
+      rect: { x: idx * 512, y: 0, w: 512, h: 512 },
+      pivot: { x: pose.rootX, y: 446 },
+      pose, ghosts: ghosts || null, smear: smear || null
+    };
+  });
+  return {
+    id, name, filename: `${id}.png`, category: cat, weight, input,
+    frameCount: frames.length, sheetSize: { w: frames.length * 512, h: 512 },
+    tekkenData: { hitLevel, startupF, activeF, recoveryF, properties },
+    inspiration, frames
+  };
+}
+
+const SPRITE_DATA = {
+  character: "Shadow Ronin",
+  style: "3D anatomical skeletal rig projected to 2D anime side-view silhouette — 28 Punch & Combo Moves",
+  palette: {
+    background: "#808080", silhouette: "#000000",
+    scabbardBody: "#0D1219", scabbardHighlight: "#465A7A", scabbardCapRim: "#A2ADB9",
+    smearCore: "#000000", smearSweep: "#0D1219", smearGlint: "#465A7A"
+  },
+  projection: { mode: "weak_perspective_2d_side", focalLength: 900, centerX: 256, centerY: 260, groundY: 446, frameWidth: 512, frameHeight: 512, textOverlay: false },
+  bones: { torso: 124, neck: 18, thigh: 96, shin: 86, upperArm: 60, forearm: 54, footSole: 11, scabbard: 160, hipHalf: 10, shHalf: 21 },
+  attacks: [
+    // GROUP A: 5-Hit Repetitive Key-Press Combo String (1-5)
+    A("punch_01_combo_jab", "combo", "light", "P (Hit 1)", "Combo 1 — Snap Lead Jab", "High", 8, 2, 10, ["Repetitive String 1", "Micro-Stop 40ms"], "Boxing Flicker Jab / Tekken 1-Jab", [
+      ["startup", 40, 0, { ...ST, rootX: 208, pelvisYaw: 24, spineTwist: -8, lUarmP: 68, lUarmY: 16, lFarmP: -34, lFarmY: 14, rUarmP: 72, rUarmY: 20, rFarmP: -42, rFarmY: 14 }],
+      ["active_snap", 65, 40, { ...ST, rootX: 222, pelvisYaw: 36, spineTwist: 18, torsoPitch: -76, torsoLeanYaw: 12, lUarmP: -4, lUarmY: 14, lFarmP: -4, lFarmY: 12, rUarmP: 74, rUarmY: 24, rFarmP: -48, rFarmY: 14 }, { type: "thrust3d", origin: "shL", pitch: -2, yaw: 12, length: 148, width: 26, intensity: 0.92 }, [{ frame: 0, dx: -10, alpha: 0.14 }]],
+      ["recover_link", 55, 0, { ...ST, rootX: 216, pelvisYaw: 22, spineTwist: 4, lUarmP: 56, lUarmY: 14, lFarmP: -36, lFarmY: 10, rUarmP: 70, rUarmY: 22, rFarmP: -44, rFarmY: 12 }]
+    ]),
+    A("punch_02_combo_cross", "combo", "light", "P, P (Hit 2)", "Combo 2 — Rear Cross Straight", "High", 10, 2, 13, ["Repetitive String 2", "Hikite Hip Pull", "Micro-Stop 55ms"], "Tekken Jin 1,2 Straight Cross", [
+      ["coil_back", 45, 0, { ...ST, rootX: 210, pelvisYaw: -36, spineTwist: -18, torsoPitch: -80, rUarmP: 46, rUarmY: -150, rFarmP: -14, rFarmY: 14, lUarmP: 48, lUarmY: 18, lFarmP: -32, lFarmY: 14 }],
+      ["active_cross", 75, 55, { ...CR, rootX: 228, pelvisYaw: 38, spineTwist: 24, torsoPitch: -70, torsoLeanYaw: 14, lThighP: 48, lShinP: 82, rThighP: 56, rShinP: 52, rUarmP: -4, rUarmY: 6, rFarmP: -4, rFarmY: 6, lUarmP: 64, lUarmY: -148, lFarmP: -16, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 6, length: 156, width: 32, intensity: 0.98 }, [{ frame: 0, dx: -10, alpha: 0.14 }, { frame: 1, dx: -4, poseDelta: { pelvisYaw: -22, rUarmY: -24 }, alpha: 0.18 }]],
+      ["recover_link", 55, 0, { ...ST, rootX: 220, pelvisYaw: 20, spineTwist: 6, rUarmP: 60, rUarmY: 18, rFarmP: -38, rFarmY: 12, lUarmP: 66, lUarmY: -18, lFarmP: -42, lFarmY: 8 }]
+    ]),
+    A("punch_03_combo_fg_hook", "combo", "light", "P, P, P (Hit 3)", "Combo 3 — Foreground-Z Whipping Hook", "High", 12, 3, 15, ["Repetitive String 3", "+Z Scale Sweep", "Micro-Stop 65ms"], "Boxing Check Hook / Tekken Steve Hook", [
+      ["coil_out", 45, 0, { ...ST, rootX: 212, pelvisYaw: 44, spineTwist: 22, torsoPitch: -76, torsoLeanYaw: 12, lUarmP: 52, lUarmY: -48, lFarmP: -22, lFarmY: -34, rUarmP: 68, rUarmY: 24, rFarmP: -42, rFarmY: 16 }],
+      ["sweep_fg_z", 55, 0, { ...ST, rootX: 224, pelvisYaw: 6, spineTwist: -14, torsoPitch: -74, torsoLeanYaw: 18, lUarmP: -4, lUarmY: 72, lFarmP: -16, lFarmY: 42, rUarmP: 72, rUarmY: -28, rFarmP: -46, rFarmY: 14 }, { type: "arc3d", origin: "shoulder", rIn: 62, rOut: 142, pitchStart: 12, yawStart: -46, pitchEnd: -12, yawEnd: 74, intensity: 0.88 }, [{ frame: 0, dx: -6, alpha: 0.12 }]],
+      ["impact_hook", 80, 65, { ...ST, rootX: 228, pelvisYaw: -38, spineTwist: -24, torsoPitch: -72, torsoLeanYaw: 12, lUarmP: -8, lUarmY: 18, lFarmP: -12, lFarmY: -24, rUarmP: 64, rUarmY: -145, rFarmP: -18, rFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 58, rOut: 148, pitchStart: -4, yawStart: 74, pitchEnd: -14, yawEnd: -18, intensity: 0.96 }, [{ frame: 1, dx: -4, alpha: 0.19 }]],
+      ["recover", 60, 0, { ...ST, rootX: 220, pelvisYaw: -12, lUarmP: 62, lUarmY: 14, lFarmP: -38, lFarmY: 10, rUarmP: 68, rUarmY: 20, rFarmP: -40, rFarmY: 12 }]
+    ]),
+    A("punch_04_combo_liver_blow", "combo", "heavy", "P×4 (Hit 4)", "Combo 4 — Deep Body Liver-Blow Rip", "Mid", 14, 3, 17, ["Repetitive String 4", "Crouch Dip", "Micro-Stop 75ms"], "Hajime no Ippo Liver Blow Shovel Hook", [
+      ["dip_coil", 55, 0, { ...CR, rootX: 208, pelvisYaw: 36, spineTwist: 18, torsoPitch: -54, torsoLeanYaw: 16, lUarmP: 66, lUarmY: -42, lFarmP: 14, lFarmY: -30, rUarmP: 74, rUarmY: 22, rFarmP: -46, rFarmY: 14 }],
+      ["shovel_drive", 55, 0, { ...CR, rootX: 226, pelvisYaw: 8, spineTwist: -18, torsoPitch: -46, torsoLeanYaw: 22, lUarmP: 24, lUarmY: 52, lFarmP: -16, lFarmY: 28, rUarmP: 74, rUarmY: -28, rFarmP: -44, rFarmY: 14 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 134, pitchStart: 42, yawStart: -26, pitchEnd: 6, yawEnd: 48, intensity: 0.90 }, [{ frame: 0, dx: -8, alpha: 0.13 }]],
+      ["impact_rip", 85, 75, { ...CR, rootX: 232, pelvisYaw: -32, spineTwist: -22, torsoPitch: -52, torsoLeanYaw: 16, lUarmP: 6, lUarmY: 18, lFarmP: -28, lFarmY: 8, rUarmP: 66, rUarmY: -145, rFarmP: -18, rFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 52, rOut: 138, pitchStart: 24, yawStart: 48, pitchEnd: -16, yawEnd: 8, intensity: 1.0 }, [{ frame: 1, dx: -6, alpha: 0.19 }]],
+      ["recover", 65, 0, { ...ST, rootX: 222, pelvisYaw: 14, lUarmP: 66, lUarmY: -12, lFarmP: -40, lFarmY: 8 }]
+    ]),
+    A("punch_05_combo_deathfist", "combo", "heavy", "P×5 (Finisher)", "Combo 5 — Explosive Lunging Deathfist", "Mid", 16, 4, 21, ["String Finisher", "Shock Ring", "Micro-Stop 105ms"], "Tekken Paul Phoenix Deathfist / Karate Reverse Punch", [
+      ["coil_deep", 65, 0, { ...CR, rootX: 198, pelvisYaw: -52, spineTwist: -24, torsoPitch: -76, torsoLeanYaw: -18, lThighP: 52, lShinP: 78, rThighP: 58, rShinP: 54, rUarmP: 24, rUarmY: -155, rFarmP: -10, rFarmY: 12, lUarmP: 52, lUarmY: 20, lFarmP: -32, lFarmY: 14 }],
+      ["lunge_surge", 55, 0, { ...LN, rootX: 218, pelvisYaw: -12, spineTwist: -8, torsoPitch: -64, torsoLeanYaw: 14, rUarmP: 26, rUarmY: -132, rFarmP: 4, rFarmY: 8, lUarmP: 64, lUarmY: 14, lFarmP: -38, lFarmY: 10 }, { type: "thrust3d", origin: "shR", pitch: 2, yaw: 8, length: 138, width: 28, intensity: 0.72 }, [{ frame: 0, dx: -12, alpha: 0.12 }]],
+      ["impact_blast", 100, 105, { ...LN, rootX: 236, pelvisYaw: 46, spineTwist: 28, torsoPitch: -54, torsoLeanYaw: 18, rUarmP: -2, rUarmY: 6, rFarmP: -2, rFarmY: 6, lUarmP: 64, lUarmY: -152, lFarmP: -16, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 6, length: 152, width: 44, intensity: 1.0, shockRing: true }, [{ frame: 0, dx: -22, alpha: 0.08 }, { frame: 1, dx: -12, alpha: 0.19 }]],
+      ["follow_thru", 70, 0, { ...LN, rootX: 238, pelvisYaw: 36, spineTwist: 16, torsoPitch: -62, torsoLeanYaw: 12, lThighP: 44, lShinP: 78, rThighP: 54, rShinP: 50, rUarmP: 8, rUarmY: 10, rFarmP: 6, rFarmY: 10, lUarmP: 64, lUarmY: -145, lFarmP: -18, lFarmY: 10 }, { type: "thrust3d", origin: "shR", pitch: 2, yaw: 8, length: 136, width: 24, intensity: 0.42 }],
+      ["recover", 80, 0, { ...ST, rootX: 228 }]
+    ]),
+
+    // GROUP B: Alternate Combo Branches & Combat Skills (6-10)
+    A("punch_06_skill_low_hammer", "skill", "light", "P → ↓P", "Skill 6 — Low Ankle Hammer Haymaker", "Low", 14, 3, 17, ["Branch Low Mixup", "Downward Arc", "Micro-Stop 60ms"], "Crouch Lunge Downward Hammer-Fist", [
+      ["raise_coil", 55, 0, { ...CR, rootX: 208, pelvisYaw: -32, spineTwist: -14, torsoPitch: -58, rUarmP: -22, rUarmY: 24, rFarmP: -72, rFarmY: 18 }],
+      ["slam_low", 75, 60, { ...LN, rootX: 228, pelvisYaw: 38, spineTwist: 22, torsoPitch: -36, torsoLeanYaw: 18, rUarmP: 42, rUarmY: 18, rFarmP: 38, rFarmY: 16, lUarmP: 62, lUarmY: -148, lFarmP: -18, lFarmY: 10 }, { type: "arc3d", origin: "shoulder", rIn: 62, rOut: 146, pitchStart: -28, yawStart: 24, pitchEnd: 48, yawEnd: 12, intensity: 0.96 }, [{ frame: 0, dx: -10, alpha: 0.14 }]],
+      ["follow_low", 60, 0, { ...LN, rootX: 230, pelvisYaw: 34, spineTwist: 14, torsoPitch: -42, rUarmP: 48, rUarmY: 14, rFarmP: 44, rFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 74, rOut: 138, pitchStart: 30, yawStart: 16, pitchEnd: 56, yawEnd: 8, intensity: 0.44 }],
+      ["recover", 65, 0, { ...ST, rootX: 220 }]
+    ]),
+    A("punch_07_skill_ewgf_upper", "skill", "heavy", "P, P → ↑P", "Skill 7 — Electric Wind God Rising Uppercut", "High", 11, 3, 21, ["Combo Launcher", "Crouch-Dash Dip", "Micro-Stop 90ms"], "Tekken Kazuya / Jin EWGF Uppercut", [
+      ["crouch_dash", 50, 0, { ...CR, rootX: 208, pelvisYaw: -36, spineTwist: -16, torsoPitch: -52, torsoLeanYaw: 14, rUarmP: 52, rUarmY: -145, rFarmP: -12, rFarmY: 14 }],
+      ["rise_snap", 50, 0, { ...ST, rootX: 226, pelvisYaw: 14, spineTwist: 8, torsoPitch: -74, torsoLeanYaw: 10, lThighP: 54, lShinP: 78, rThighP: 60, rShinP: 56, rUarmP: 24, rUarmY: 28, rFarmP: -42, rFarmY: 18 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 134, pitchStart: 44, yawStart: 16, pitchEnd: -26, yawEnd: 14, intensity: 0.82 }, [{ frame: 0, dx: -10, alpha: 0.14 }]],
+      ["launch_apex", 90, 90, { ...CR, rootX: 234, pelvisYaw: 44, spineTwist: 26, torsoPitch: -82, torsoLeanYaw: -6, headPitch: -78, lThighP: 56, lShinP: 80, rThighP: 62, rShinP: 58, rUarmP: -32, rUarmY: 14, rFarmP: -76, rFarmY: 12, lUarmP: 66, lUarmY: -145, lFarmP: -18, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 122, pitchStart: 12, yawStart: 14, pitchEnd: -72, yawEnd: 8, intensity: 1.0 }, [{ frame: 1, dx: -6, dy: 8, alpha: 0.19 }]],
+      ["recover", 75, 0, { ...ST, rootX: 224 }]
+    ]),
+    A("punch_08_skill_chain_rush", "skill", "light", "Mash Skill (6F)", "Skill 8 — Wing Chun Consecutive Chain Rush", "Mid", 9, 8, 16, ["Multi-Hit Barrage", "Z-Split Pistons", "Micro-Stop 75ms"], "Ip Man Chain Punches / JoJo Ora Rush", [
+      ["coil", 45, 0, { ...ST, rootX: 206, pelvisYaw: 22, torsoPitch: -72, torsoLeanYaw: 12, lUarmP: 62, lUarmY: 24, lFarmP: -36, lFarmY: 16, rUarmP: 66, rUarmY: -28, rFarmP: -32, rFarmY: 14 }],
+      ["hit1_left", 50, 0, { ...ST, rootX: 216, pelvisYaw: 34, spineTwist: 18, torsoPitch: -70, torsoLeanYaw: 14, lUarmP: -4, lUarmY: 20, lFarmP: -4, lFarmY: 18, rUarmP: 62, rUarmY: -145, rFarmP: -18, rFarmY: 12 }, { type: "thrust3d", origin: "shL", pitch: -2, yaw: 18, length: 148, width: 26, intensity: 0.85 }, [{ frame: 0, dx: -6, alpha: 0.13 }]],
+      ["hit2_right", 50, 0, { ...ST, rootX: 222, pelvisYaw: -26, spineTwist: -18, torsoPitch: -68, torsoLeanYaw: 14, rUarmP: -8, rUarmY: -12, rFarmP: -8, rFarmY: -10, lUarmP: 64, lUarmY: -145, lFarmP: -18, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -6, yaw: -10, length: 152, width: 28, intensity: 0.90 }, [{ frame: 1, dx: -4, alpha: 0.16 }]],
+      ["hit3_left_up", 50, 0, { ...ST, rootX: 226, pelvisYaw: 32, spineTwist: 20, torsoPitch: -66, torsoLeanYaw: 16, lUarmP: 8, lUarmY: 32, lFarmP: 6, lFarmY: 28, rUarmP: 62, rUarmY: -145, rFarmP: -18, rFarmY: 14 }, { type: "thrust3d", origin: "shL", pitch: 8, yaw: 26, length: 150, width: 30, intensity: 0.92 }, [{ frame: 2, dx: -4, alpha: 0.16 }]],
+      ["hit4_finisher", 85, 75, { ...CR, rootX: 232, pelvisYaw: 42, spineTwist: 26, torsoPitch: -62, torsoLeanYaw: 16, lThighP: 54, lShinP: 80, rThighP: 60, rShinP: 56, rUarmP: -2, rUarmY: 6, rFarmP: -2, rFarmY: 6, lUarmP: 64, lUarmY: -148, lFarmP: -18, lFarmY: 10 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 6, length: 154, width: 38, intensity: 1.0, shockRing: true }, [{ frame: 2, dx: -8, alpha: 0.10 }, { frame: 3, dx: -4, alpha: 0.18 }]],
+      ["recover", 65, 0, { ...ST, rootX: 224 }]
+    ]),
+    A("punch_09_skill_slip_dual", "skill", "light", "Skill: Slip + P", "Skill 9 — Peek-a-Boo Slip into Dual Hook", "Mid/High", 12, 4, 16, ["High-Evade Weave", "R→L Twin Hook", "Micro-Stop 80ms"], "Hajime no Ippo Dempsey Roll / Tekken Steve Fox", [
+      ["slip_bg_z", 55, 0, { ...CR, rootX: 212, pelvisYaw: -24, spineTwist: -14, torsoPitch: -58, torsoLeanYaw: -38, headYaw: 14, lUarmP: 54, lUarmY: 24, lFarmP: -62, lFarmY: 18, rUarmP: 58, rUarmY: 18, rFarmP: -64, rFarmY: 14 }],
+      ["hook_r_fg", 55, 0, { ...CR, rootX: 222, pelvisYaw: 18, spineTwist: 16, torsoPitch: -64, torsoLeanYaw: 28, rUarmP: -6, rUarmY: 44, rFarmP: -8, rFarmY: 6, lUarmP: 62, lUarmY: -28, lFarmP: -58, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 134, pitchStart: 14, yawStart: 58, pitchEnd: -6, yawEnd: 8, intensity: 0.90 }, [{ frame: 0, dx: -6, alpha: 0.13 }]],
+      ["hook_l_fin", 85, 80, { ...CR, rootX: 228, pelvisYaw: -34, spineTwist: -24, torsoPitch: -66, torsoLeanYaw: 20, lUarmP: -12, lUarmY: 14, lFarmP: -12, lFarmY: -22, rUarmP: 64, rUarmY: -142, rFarmP: -18, rFarmY: 14 }, { type: "arc3d", origin: "shoulder", rIn: 58, rOut: 142, pitchStart: 6, yawStart: 64, pitchEnd: -16, yawEnd: -18, intensity: 0.98 }, [{ frame: 1, dx: -6, alpha: 0.18 }]],
+      ["follow", 55, 0, { ...ST, rootX: 222, pelvisYaw: -16, spineTwist: -8, lUarmP: 46, lUarmY: 12, lFarmP: -48, lFarmY: 10 }, { type: "arc3d", origin: "shoulder", rIn: 68, rOut: 136, pitchStart: -10, yawStart: -14, pitchEnd: -24, yawEnd: -38, intensity: 0.36 }],
+      ["recover", 65, 0, { ...ST, rootX: 218 }]
+    ]),
+    A("punch_10_skill_spin_backfist", "skill", "heavy", "Skill: Spin P", "Skill 10 — 360° Spinning Backfist (Uraken)", "High", 18, 3, 20, ["Homing 360°", "+Z Foreground Whip", "Micro-Stop 95ms"], "Tekken Feng / Paul Spinning Backfist", [
+      ["turn_start", 60, 0, { ...ST, rootX: 212, pelvisYaw: -46, spineTwist: -22, torsoPitch: -76, torsoLeanYaw: -32, rUarmP: 52, rUarmY: -45, rFarmP: -32, rFarmY: -25, lUarmP: 60, lUarmY: -138, lFarmP: -18, lFarmY: 14 }],
+      ["spin_back", 60, 0, { ...ST, rootX: 220, pelvisYaw: -145, spineTwist: -24, torsoPitch: -72, torsoLeanYaw: -135, headYaw: -135, lThighP: 74, lThighY: -145, lShinP: 84, lShinY: 35, rThighP: 72, rThighY: 35, rShinP: 66, rShinY: 35, rUarmP: 14, rUarmY: -135, rFarmP: -18, rFarmY: -120, lUarmP: 62, lUarmY: -148, lFarmP: -32, lFarmY: -36 }, { type: "arc3d", origin: "shoulder", rIn: 58, rOut: 142, pitchStart: 16, yawStart: -58, pitchEnd: -4, yawEnd: -148, intensity: 0.65 }, [{ frame: 0, dx: -4, alpha: 0.12 }]],
+      ["whip_fg", 60, 0, { ...ST, rootX: 228, pelvisYaw: -265, spineTwist: -20, torsoPitch: -68, torsoLeanYaw: 148, headYaw: 22, lThighP: 72, lThighY: 115, lShinP: 76, lShinY: -85, rThighP: 70, rThighY: -85, rShinP: 64, rShinY: -85, rUarmP: -4, rUarmY: 78, rFarmP: -8, rFarmY: 74, lUarmP: 58, lUarmY: 38, lFarmP: -34, lFarmY: 18 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 152, pitchStart: 8, yawStart: 162, pitchEnd: -6, yawEnd: 68, intensity: 0.94 }, [{ frame: 1, dx: -6, alpha: 0.15 }]],
+      ["impact_uraken", 95, 95, { ...ST, rootX: 234, pelvisYaw: -338, spineTwist: -16, torsoPitch: -66, torsoLeanYaw: 168, headYaw: 10, rUarmP: -6, rUarmY: 8, rFarmP: -6, rFarmY: 6, rHand: "blade", lUarmP: 56, lUarmY: 22, lFarmP: -36, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 52, rOut: 156, pitchStart: 2, yawStart: 92, pitchEnd: -10, yawEnd: -14, intensity: 1.0 }, [{ frame: 1, alpha: 0.08 }, { frame: 2, dx: -6, alpha: 0.18 }]],
+      ["recover", 80, 0, { ...ST, rootX: 224, pelvisYaw: -348 }]
+    ]),
+
+    // GROUP C: Directional Arrow Skills (11-16)
+    A("punch_11_arrow_fwd_spear", "arrow", "light", "→ + P", "Arrow 11 — Stepping Spear-Palm Thrust (Nukite)", "Mid", 12, 3, 15, ["Armor Pierce", "Knife-Hand Blade", "Micro-Stop 70ms"], "Karate Nukite Spear Hand", [
+      ["coil", 50, 0, { ...ST, rootX: 206, pelvisYaw: -32, spineTwist: -16, rUarmP: 46, rUarmY: -145, rFarmP: -12, rFarmY: 14, rHand: "blade", lUarmP: 56, lUarmY: 22, lFarmP: -32, lFarmY: 14 }],
+      ["pierce", 80, 70, { ...CR, rootX: 230, pelvisYaw: 38, spineTwist: 24, torsoPitch: -66, torsoLeanYaw: 14, lThighP: 46, lShinP: 78, rThighP: 54, rShinP: 50, rUarmP: -4, rUarmY: 8, rFarmP: -4, rFarmY: 8, rHand: "blade", lUarmP: 64, lUarmY: -148, lFarmP: -18, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 8, length: 162, width: 28, intensity: 0.98 }, [{ frame: 0, dx: -14, alpha: 0.15 }]],
+      ["follow", 55, 0, { ...ST, rootX: 232, pelvisYaw: 34, spineTwist: 16, torsoPitch: -70, rUarmP: 2, rUarmY: 10, rFarmP: 2, rFarmY: 10, rHand: "blade" }, { type: "thrust3d", origin: "shR", pitch: 0, yaw: 8, length: 135, width: 18, intensity: 0.38 }],
+      ["recover", 65, 0, { ...ST, rootX: 222 }]
+    ]),
+    A("punch_12_arrow_back_evade", "arrow", "light", "← + P", "Arrow 12 — Back-Step Evade Check Backfist", "High", 10, 2, 13, ["Retreat Spacing", "Safe Check", "Micro-Stop 60ms"], "Boxing Pull-Counter / Tekken Step-Back Check", [
+      ["hop_back", 45, 0, { ...ST, rootX: 192, pelvisYaw: -38, spineTwist: -14, torsoPitch: -72, torsoLeanYaw: 168, lThighP: 66, lShinP: 82, lUarmP: 64, lUarmY: -36, lFarmP: -58, lFarmY: -22 }],
+      ["snap_check", 75, 60, { ...ST, rootX: 196, pelvisYaw: -48, spineTwist: 14, torsoPitch: -68, torsoLeanYaw: 172, lUarmP: -4, lUarmY: 8, lFarmP: -4, lFarmY: 8, rUarmP: 70, rUarmY: 152, rFarmP: -32, rFarmY: 20 }, { type: "thrust3d", origin: "shL", pitch: -4, yaw: 8, length: 166, width: 26, intensity: 0.94 }, [{ frame: 0, dx: 12, alpha: 0.14 }]],
+      ["retract", 55, 0, { ...ST, rootX: 204, pelvisYaw: -22, torsoPitch: -78, lUarmP: 32, lUarmY: 14, lFarmP: -36, lFarmY: 10 }],
+      ["recover", 60, 0, { ...ST, rootX: 214 }]
+    ]),
+    A("punch_13_arrow_down_chin", "arrow", "light", "↓ + P (Crouch)", "Arrow 13 — High-Crush Rising Chin-Jolt Palm", "Mid", 11, 3, 15, ["High-Crush Flat", "Anti-Rush Palm", "Micro-Stop 65ms"], "Baji Quan Crouch Rising Palm Heel", [
+      ["crush_low", 50, 0, { ...CR, rootX: 214, pelvisYaw: -42, spineTwist: -18, torsoPitch: -48, rUarmP: 48, rUarmY: -145, rFarmP: -12, rFarmY: 14, rHand: "claw" }],
+      ["jolt_up", 80, 65, { ...CR, rootX: 226, pelvisYaw: 26, spineTwist: 18, torsoPitch: -54, torsoLeanYaw: 12, rUarmP: -28, rUarmY: 14, rFarmP: -42, rFarmY: 12, rHand: "blade", lUarmP: 64, lUarmY: -145, lFarmP: -18, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 48, rOut: 134, pitchStart: 36, yawStart: 18, pitchEnd: -38, yawEnd: 12, intensity: 0.96 }, [{ frame: 0, dx: -8, alpha: 0.15 }]],
+      ["follow_up", 55, 0, { ...CR, rootX: 226, pelvisYaw: 24, torsoPitch: -62, lThighP: 46, lShinP: 76, rThighP: 54, rShinP: 50, rUarmP: -34, rUarmY: 12, rFarmP: -36, rFarmY: 10, rHand: "blade" }, { type: "arc3d", origin: "shoulder", rIn: 58, rOut: 128, pitchStart: -18, yawStart: 14, pitchEnd: -46, yawEnd: 8, intensity: 0.42 }],
+      ["recover", 65, 0, { ...ST, rootX: 220 }]
+    ]),
+    A("punch_14_arrow_up_shoryu", "arrow", "heavy", "↑ + P (Anti-Air)", "Arrow 14 — Rising Dragon Uppercut (Shoryuken)", "High", 9, 5, 22, ["Anti-Air Invuln", "Airborne Launch", "Micro-Stop 95ms"], "Street Fighter Ryu / Ken Shoryuken", [
+      ["crouch_spring", 50, 0, { ...CR, rootX: 214, pelvisYaw: -38, spineTwist: -18, torsoPitch: -52, rUarmP: 46, rUarmY: -145, rFarmP: -10, rFarmY: 14 }],
+      ["rise_twist", 55, 0, { ...AR, rootX: 226, airY: -10, pelvisYaw: 18, spineTwist: 14, torsoPitch: -72, lThighP: -24, lShinP: 72, rThighP: 48, rShinP: 76, rUarmP: -22, rUarmY: 16, rFarmP: -66, rFarmY: 14, lUarmP: 62, lUarmY: -148, lFarmP: -18, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 122, pitchStart: 38, yawStart: 16, pitchEnd: -48, yawEnd: 12, intensity: 0.88 }, [{ frame: 0, dx: -8, dy: 12, alpha: 0.14 }]],
+      ["apex_dragon", 95, 95, { ...AR, rootX: 236, airY: -4, pelvisYaw: 44, spineTwist: 26, torsoPitch: -66, torsoLeanYaw: 6, headPitch: -78, lThighP: -32, lShinP: 76, rThighP: 36, rShinP: 78, rUarmP: -38, rUarmY: 10, rFarmP: -82, rFarmY: 10, lUarmP: 64, lUarmY: -152, lFarmP: -18, lFarmY: 10 }, { type: "arc3d", origin: "shoulder", rIn: 52, rOut: 110, pitchStart: -18, yawStart: 14, pitchEnd: -74, yawEnd: 8, intensity: 1.0 }, [{ frame: 0, dy: 20, alpha: 0.08 }, { frame: 1, dx: -6, dy: 10, alpha: 0.19 }]],
+      ["fall_tuck", 65, 0, { ...AR, rootX: 232, airY: -14, torsoPitch: -80, rUarmP: 24, rUarmY: 18, rFarmP: -42, rFarmY: 14 }],
+      ["land", 75, 0, { ...ST, rootX: 224, pelvisYaw: 16 }]
+    ]),
+    A("punch_15_arrow_df_shoulder", "arrow", "heavy", "↘ + P", "Arrow 15 — Shoulder Ram into Double-Knuckle Drive", "Mid", 15, 3, 18, ["Armor Crush", "Twin-Fist Blast", "Micro-Stop 85ms"], "Baji Quan Tie Shan Kao / Tekken Leo", [
+      ["coil_low", 55, 0, { ...CR, rootX: 198, pelvisYaw: -48, spineTwist: -12, torsoPitch: -54, rUarmP: 34, rUarmY: -148, rFarmP: -14, rFarmY: 14, lUarmP: 36, lUarmY: -152, lFarmP: -14, lFarmY: 14 }],
+      ["shoulder_ram", 55, 0, { ...LN, rootX: 224, pelvisYaw: -18, spineTwist: 8, torsoPitch: -52, torsoLeanYaw: 12, rUarmP: 54, rUarmY: 12, rFarmP: -28, rFarmY: 14, lUarmP: 56, lUarmY: -12, lFarmP: -28, lFarmY: 12 }, { type: "thrust3d", origin: "shoulder", pitch: 0, yaw: 4, length: 134, width: 34, intensity: 0.78 }, [{ frame: 0, dx: -14, alpha: 0.14 }]],
+      ["double_knuckle", 90, 85, { ...LN, rootX: 234, pelvisYaw: 22, spineTwist: 12, torsoPitch: -48, torsoLeanYaw: 14, rUarmP: 4, rUarmY: 10, rFarmP: 2, rFarmY: 10, lUarmP: 6, lUarmY: -10, lFarmP: 4, lFarmY: -10 }, { type: "thrust3d", origin: "shoulder", pitch: 2, yaw: 6, length: 138, width: 40, intensity: 1.0, shockRing: true }, [{ frame: 1, dx: -10, alpha: 0.18 }]],
+      ["recover", 70, 0, { ...ST, rootX: 228, pelvisYaw: 16 }]
+    ]),
+    A("punch_16_arrow_run_superman", "arrow", "heavy", "→→ + P (Run)", "Arrow 16 — Flying Superman Haymaker Cross", "Overhead", 17, 4, 19, ["Gap Closer", "Overhead Leap", "Micro-Stop 95ms"], "MMA Superman Punch / Anime Leap Slam", [
+      ["leap_cock", 55, 0, { ...CR, rootX: 186, pelvisYaw: -38, spineTwist: -18, torsoPitch: -56, rUarmP: -32, rUarmY: 24, rFarmP: -115, rFarmY: 18 }],
+      ["air_flight", 60, 0, { ...AR, rootX: 212, airY: -22, pelvisYaw: -24, spineTwist: -14, torsoPitch: -42, lThighP: 38, lShinP: 84, rThighP: 52, rThighY: -162, rShinP: 48, rShinY: -166, rUarmP: -42, rUarmY: 22, rFarmP: -122, rFarmY: 18, lUarmP: 54, lUarmY: 18, lFarmP: -32, lFarmY: 12 }, { type: "thrust3d", origin: "pelvis", pitch: -6, yaw: 8, length: 180, width: 30, intensity: 0.72 }, [{ frame: 0, dx: -16, dy: 14, alpha: 0.13 }]],
+      ["slam_cross", 90, 95, { ...AR, rootX: 234, airY: -18, pelvisYaw: 34, spineTwist: 24, torsoPitch: -36, torsoLeanYaw: 14, lThighP: 48, lShinP: 82, rThighP: 52, rThighY: -162, rShinP: 48, rShinY: -168, rUarmP: -12, rUarmY: 14, rFarmP: -12, rFarmY: 10, lUarmP: 62, lUarmY: -152, lFarmP: -22, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 58, rOut: 146, pitchStart: -46, yawStart: 18, pitchEnd: 12, yawEnd: 8, intensity: 1.0 }, [{ frame: 1, dx: -14, dy: -4, alpha: 0.19 }]],
+      ["land_skid", 65, 0, { ...CR, rootX: 240, pelvisYaw: 24, torsoPitch: -58, rUarmP: 34, rUarmY: 12, rFarmP: 22, rFarmY: 10 }],
+      ["recover", 70, 0, { ...ST, rootX: 230, pelvisYaw: 16 }]
+    ]),
+
+    // GROUP D: Dash Punch & Hold Power Dash Punches (17-20)
+    A("punch_17_dash_gale_jab", "dash", "light", "Dash + P", "Dash 17 — Gale Step Dash Jab-Pierce", "Mid", 9, 3, 14, ["Quick Dash Engage", "2-Ghost Trail", "Micro-Stop 60ms"], "Anime Flash-Step Dash Jab", [
+      ["dash_coil", 45, 0, { ...LN, rootX: 184, pelvisYaw: 28, torsoPitch: -42, lUarmP: 34, lUarmY: -145, lFarmP: -14, lFarmY: 14 }],
+      ["dash_pierce", 75, 60, { ...AR, rootX: 216, airY: -8, pelvisYaw: 36, spineTwist: 18, torsoPitch: -46, torsoLeanYaw: 14, lThighP: 28, lShinP: 80, rThighP: 54, rThighY: -162, rShinP: 48, rShinY: -168, lUarmP: -6, lUarmY: 10, lFarmP: -6, lFarmY: 8, rUarmP: 62, rUarmY: -145, rFarmP: -18, rFarmY: 12 }, { type: "thrust3d", origin: "shL", pitch: -2, yaw: 8, length: 140, width: 32, intensity: 0.96 }, [{ frame: 0, dx: -22, dy: 4, alpha: 0.11 }, { frame: 0, dx: -10, alpha: 0.18 }]],
+      ["skid_follow", 55, 0, { ...CR, rootX: 236, pelvisYaw: 26, torsoPitch: -64, lThighP: 48, lShinP: 76, rThighP: 56, rShinP: 52, lUarmP: 14, lUarmY: 12, lFarmP: 8, lFarmY: 10 }, { type: "thrust3d", origin: "shL", pitch: 0, yaw: 8, length: 132, width: 20, intensity: 0.40 }],
+      ["recover", 65, 0, { ...ST, rootX: 228, pelvisYaw: 16 }]
+    ]),
+    A("punch_18_dash_hold_lv1", "dash", "heavy", "Dash + Hold P (Lv.1)", "Dash 18 — Charged Tiger Dash Palm (Hakkou)", "Mid", 16, 4, 18, ["Hold Charge Lv.1", "Guard Crush", "Micro-Stop 95ms"], "Baji Quan Charging Open-Palm Burst", [
+      ["hold_charge", 80, 0, { ...LN, rootX: 186, pelvisYaw: -48, spineTwist: -22, torsoPitch: -44, rUarmP: 28, rUarmY: -152, rFarmP: -12, rFarmY: 14, rHand: "claw", lUarmP: 54, lUarmY: 22, lFarmP: -32, lFarmY: 14, lHand: "blade", scabP: 34 }],
+      ["dash_surge", 50, 0, { ...AR, rootX: 212, airY: -10, pelvisYaw: -18, spineTwist: -10, torsoPitch: -52, lThighP: 34, lShinP: 78, rThighP: 52, rThighY: -162, rShinP: 48, rShinY: -168, rUarmP: 34, rUarmY: -142, rFarmP: -10, rFarmY: 12, rHand: "claw" }, { type: "thrust3d", origin: "pelvis", pitch: 0, yaw: 6, length: 168, width: 30, intensity: 0.72 }, [{ frame: 0, dx: -18, alpha: 0.14 }]],
+      ["palm_detonate", 95, 95, { ...LN, rootX: 236, pelvisYaw: 44, spineTwist: 26, torsoPitch: -56, torsoLeanYaw: 16, rUarmP: -4, rUarmY: 8, rFarmP: -4, rFarmY: 8, rHand: "blade", lUarmP: 64, lUarmY: -148, lFarmP: -18, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 8, length: 152, width: 44, intensity: 1.0, shockRing: true }, [{ frame: 0, dx: -28, alpha: 0.08 }, { frame: 1, dx: -14, alpha: 0.18 }]],
+      ["skid", 60, 0, { ...CR, rootX: 240, pelvisYaw: 34, torsoPitch: -64, rUarmP: 8, rUarmY: 12, rFarmP: 6, rFarmY: 10, rHand: "blade" }, { type: "thrust3d", origin: "shR", pitch: 2, yaw: 8, length: 136, width: 22, intensity: 0.42 }],
+      ["recover", 70, 0, { ...ST, rootX: 230, pelvisYaw: 16 }]
+    ]),
+    A("punch_19_power_dash_max", "dash", "special", "Dash + Hold P (MAX)", "POWER DASH 19 — Serious Sonic Dragon Fist", "Mid (Unblockable)", 22, 5, 22, ["MAX Power Hold", "3-Ghost Dash Streak", "Shock Ring", "Micro-Stop 125ms"], "One-Punch Man Serious Dash / Dragon Ball Sonic Dash Fist", [
+      ["charge_coil", 75, 0, { ...LN, rootX: 186, pelvisYaw: -56, spineTwist: -26, torsoPitch: -38, torsoLeanYaw: 14, rUarmP: 22, rUarmY: -156, rFarmP: -14, rFarmY: 14, lUarmP: 48, lUarmY: 24, lFarmP: -36, lFarmY: 16, lHand: "claw", scabP: 34 }],
+      ["power_compress", 85, 0, { ...LN, rootX: 182, pelvisYaw: -62, spineTwist: -28, torsoPitch: -34, rUarmP: 16, rUarmY: -160, rFarmP: -16, rFarmY: 14, lUarmP: 44, lUarmY: 28, lFarmP: -38, lFarmY: 18, lHand: "claw", scabP: 36 }, [{ frame: 0, dx: 4, alpha: 0.14 }]],
+      ["blazing_dash", 50, 0, { ...AR, rootX: 212, airY: -12, pelvisYaw: -18, spineTwist: -12, torsoPitch: -48, lThighP: 24, lShinP: 78, rThighP: 52, rThighY: -162, rShinP: 48, rShinY: -168, rUarmP: 24, rUarmY: -138, rFarmP: -10, rFarmY: 12, lUarmP: 58, lUarmY: 18, lFarmP: -34, lFarmY: 12 }, { type: "thrust3d", origin: "pelvis", pitch: 0, yaw: 6, length: 184, width: 34, intensity: 0.80 }, [{ frame: 1, dx: -22, alpha: 0.14 }]],
+      ["sonic_impact", 100, 125, { ...AR, rootX: 236, airY: -10, pelvisYaw: 48, spineTwist: 28, torsoPitch: -46, torsoLeanYaw: 18, lThighP: 36, lShinP: 74, rThighP: 52, rThighY: -162, rShinP: 48, rShinY: -168, rUarmP: -4, rUarmY: 6, rFarmP: -4, rFarmY: 6, lUarmP: 64, lUarmY: -154, lFarmP: -16, lFarmY: 14 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 6, length: 152, width: 48, intensity: 1.0, shockRing: true }, [{ frame: 1, dx: -34, alpha: 0.08 }, { frame: 2, dx: -20, alpha: 0.13 }, { frame: 2, dx: -8, alpha: 0.21 }]],
+      ["skid_brake", 70, 0, { ...CR, rootX: 244, pelvisYaw: 36, spineTwist: 16, torsoPitch: -58, lThighP: 44, lShinP: 76, rThighP: 54, rShinP: 50, rUarmP: 10, rUarmY: 12, rFarmP: 8, rFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: 2, yaw: 8, length: 138, width: 24, intensity: 0.45 }, [{ frame: 3, dx: -10, alpha: 0.14 }]],
+      ["recover", 80, 0, { ...ST, rootX: 236, pelvisYaw: 16 }]
+    ]),
+    A("punch_20_dash_low_slide", "dash", "light", "Dash + ↓P", "Dash 20 — Sliding Ankle-Clipper Upper-Swipe", "Low", 12, 4, 16, ["Low-Profile Slide", "High-Crush Mixup", "Micro-Stop 70ms"], "Ninjutsu Dash Slide Rising Claw", [
+      ["dash_drop", 45, 0, { ...LN, rootX: 186, pelvisYaw: -34, torsoPitch: -46, scabP: 30 }],
+      ["slide_swipe", 75, 70, { ...CR, rootX: 222, pelvisYaw: 22, spineTwist: 16, torsoPitch: -38, torsoLeanYaw: -148, lThighP: 32, lShinP: 76, rThighP: 48, rShinP: 42, rUarmP: 36, rUarmY: 24, rFarmP: -24, rFarmY: 18, rHand: "claw" }, { type: "arc3d", origin: "shoulder", rIn: 52, rOut: 138, pitchStart: 42, yawStart: 24, pitchEnd: -24, yawEnd: 12, intensity: 0.94 }, [{ frame: 0, dx: -20, alpha: 0.15 }]],
+      ["follow_rise", 60, 0, { ...CR, rootX: 238, pelvisYaw: 38, spineTwist: 22, torsoPitch: -56, torsoLeanYaw: -155, lThighP: 38, lShinP: 76, rThighP: 52, rShinP: 46, rUarmP: -32, rUarmY: 14, rFarmP: -42, rFarmY: 12, rHand: "claw" }, { type: "arc3d", origin: "shoulder", rIn: 56, rOut: 138, pitchStart: 18, yawStart: 18, pitchEnd: -42, yawEnd: 10, intensity: 0.68 }],
+      ["recover", 70, 0, { ...ST, rootX: 232 }]
+    ]),
+
+    // GROUP E: 8 Airborne Punches for Shredding Air Enemies (21-28)
+    A("punch_21_air_snap_jab", "air", "air", "Air P (Hit 1)", "Air 21 — Air Snap Straight Jab", "Air Mid", 7, 3, 10, ["Air Combo Opener", "Zero Fall Stall", "Micro-Stop 45ms"], "Marvel vs Capcom / Anime Air Jab", [
+      ["air_prep", 40, 0, { ...AR, rootX: 214, airY: -38, pelvisYaw: 24, torsoPitch: -76, lUarmP: 66, lUarmY: 16, lFarmP: -38, lFarmY: 12 }],
+      ["air_jab", 65, 45, { ...AR, rootX: 222, airY: -42, pelvisYaw: 38, spineTwist: 18, torsoPitch: -72, torsoLeanYaw: 12, lUarmP: -4, lUarmY: 12, lFarmP: -4, lFarmY: 10, rUarmP: 70, rUarmY: 24, rFarmP: -44, rFarmY: 14 }, { type: "thrust3d", origin: "shL", pitch: -2, yaw: 10, length: 152, width: 26, intensity: 0.94 }, [{ frame: 0, dx: -8, alpha: 0.14 }]],
+      ["air_poise", 55, 0, { ...AR, rootX: 218, airY: -36, pelvisYaw: 20 }]
+    ]),
+    A("punch_22_air_fg_hook", "air", "air", "Air P, P (Hit 2)", "Air 22 — Air Foreground Hook Cross", "Air Mid", 9, 3, 13, ["Air String 2", "+Z Knockback", "Micro-Stop 65ms"], "DBFZ / Anime Air Heavy Hook", [
+      ["air_coil", 45, 0, { ...AR, rootX: 216, airY: -40, pelvisYaw: -42, spineTwist: -18, torsoPitch: -74, rUarmP: 32, rUarmY: -145, rFarmP: -16, rFarmY: 14 }],
+      ["air_sweep_z", 55, 0, { ...AR, rootX: 224, airY: -44, pelvisYaw: 12, spineTwist: 14, torsoPitch: -70, torsoLeanYaw: 16, rUarmP: -4, rUarmY: 72, rFarmP: -16, rFarmY: 44, lUarmP: 64, lUarmY: -28, lFarmP: -42, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 56, rOut: 144, pitchStart: 10, yawStart: -44, pitchEnd: -12, yawEnd: 72, intensity: 0.90 }, [{ frame: 0, dx: -6, alpha: 0.13 }]],
+      ["air_crack", 80, 65, { ...AR, rootX: 228, airY: -40, pelvisYaw: 44, spineTwist: 24, torsoPitch: -68, torsoLeanYaw: 12, rUarmP: -8, rUarmY: 16, rFarmP: -10, rFarmY: -22, lUarmP: 64, lUarmY: -142, lFarmP: -18, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 148, pitchStart: -4, yawStart: 72, pitchEnd: -14, yawEnd: -16, intensity: 0.98 }, [{ frame: 1, dx: -6, alpha: 0.19 }]],
+      ["air_poise", 60, 0, { ...AR, rootX: 222, airY: -34 }]
+    ]),
+    A("punch_23_air_double_hammer", "air", "heavy", "Air P, P, P (Spike)", "Air 23 — Air Double-Fist Meteor Hammer Spike", "Air Knockdown", 13, 4, 18, ["Air Dunk Finisher", "Ground Slam", "Micro-Stop 100ms"], "Dragon Ball Z Double-Axe Hammer Spike", [
+      ["clasp_high", 55, 0, { ...AR, rootX: 216, airY: -18, pelvisYaw: 18, torsoPitch: -68, lThighP: 18, lShinP: 84, rThighP: 14, rShinP: 82, rUarmP: -42, rUarmY: 16, rFarmP: -72, rFarmY: 12, lUarmP: -40, lUarmY: -16, lFarmP: -70, lFarmY: -12 }],
+      ["swing_down", 50, 0, { ...AR, rootX: 226, airY: -22, pelvisYaw: 22, torsoPitch: -58, torsoLeanYaw: 14, lThighP: 24, rThighP: 18, rUarmP: 18, rUarmY: 12, rFarmP: 16, rFarmY: 12, lUarmP: 20, lUarmY: -12, lFarmP: 18, lFarmY: -12 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 124, pitchStart: -44, yawStart: 10, pitchEnd: 24, yawEnd: 8, intensity: 0.92 }, [{ frame: 0, dy: -6, alpha: 0.14 }]],
+      ["meteor_spike", 95, 100, { ...AR, rootX: 232, airY: -24, pelvisYaw: 24, torsoPitch: -44, torsoLeanYaw: 16, rUarmP: 48, rUarmY: 10, rFarmP: 46, rFarmY: 10, lUarmP: 50, lUarmY: -10, lFarmP: 48, lFarmY: -10 }, { type: "arc3d", origin: "shoulder", rIn: 52, rOut: 142, pitchStart: -22, yawStart: 12, pitchEnd: 54, yawEnd: 6, intensity: 1.0 }, [{ frame: 1, dx: -4, dy: -8, alpha: 0.19 }]],
+      ["air_poise", 65, 0, { ...AR, rootX: 224, airY: -26, pelvisYaw: 14 }]
+    ]),
+    A("punch_24_djump_sky_upper", "air", "heavy", "Air ↑ + P / DJ", "Air 24 — Double-Jump Overhead Sky-Breaker Upper", "Air Anti-Ceiling", 10, 4, 17, ["Catches High Enemies", "Double-Jump Climb", "Micro-Stop 85ms"], "Guilty Gear / Anime Air Rising Upper", [
+      ["djump_coil", 50, 0, { ...AR, rootX: 216, airY: -18, pelvisYaw: -38, spineTwist: -18, torsoPitch: -62, rUarmP: 44, rUarmY: -142, rFarmP: -14, rFarmY: 14 }],
+      ["climb_swing", 55, 0, { ...AR, rootX: 224, airY: -22, pelvisYaw: 14, spineTwist: 12, torsoPitch: -74, lThighP: 18, rThighP: 28, rUarmP: -24, rUarmY: 14, rFarmP: -58, rFarmY: 12, lUarmP: 62, lUarmY: -145, lFarmP: -18, lFarmY: 12 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 122, pitchStart: 34, yawStart: 16, pitchEnd: -44, yawEnd: 12, intensity: 0.86 }, [{ frame: 0, dy: 10, alpha: 0.14 }]],
+      ["sky_uppercut", 90, 85, { ...AR, rootX: 230, airY: -8, pelvisYaw: 42, spineTwist: 26, torsoPitch: -66, torsoLeanYaw: 6, headPitch: -76, lThighP: -22, lShinP: 76, rThighP: 24, rShinP: 78, rUarmP: -36, rUarmY: 10, rFarmP: -78, rFarmY: 10, lUarmP: 64, lUarmY: -150, lFarmP: -18, lFarmY: 10 }, { type: "arc3d", origin: "shoulder", rIn: 52, rOut: 110, pitchStart: -18, yawStart: 14, pitchEnd: -74, yawEnd: 8, intensity: 1.0 }, [{ frame: 1, dx: -6, dy: 8, alpha: 0.19 }]],
+      ["air_float", 60, 0, { ...AR, rootX: 226, airY: -24, pelvisYaw: 22, rUarmP: 12, rUarmY: 16, rFarmP: -44, rFarmY: 12 }],
+      ["air_poise", 65, 0, { ...AR, rootX: 222, airY: -22, pelvisYaw: 14 }]
+    ]),
+    A("punch_25_air_dive_drill", "air", "heavy", "Air ↓ + P (Dive)", "Air 25 — Diving Tornado Drill-Fist Meteor", "Air-to-Ground", 12, 6, 15, ["Headfirst Dive Lance", "Spiral Twist", "Micro-Stop 95ms"], "Anime Spiral Drill Dive Punch", [
+      ["air_hang", 50, 0, { ...AR, rootX: 196, airY: -44, pelvisYaw: 28, torsoPitch: -64, rUarmP: 32, rUarmY: -142, rFarmP: -16, rFarmY: 14 }],
+      ["dive_start", 50, 0, { ...AR, rootX: 210, airY: -46, pelvisYaw: 18, spineTwist: 14, torsoPitch: 22, torsoLeanYaw: 10, headPitch: -38, headYaw: 8, lThighP: -18, lThighY: -166, lShinP: -24, lShinY: -168, rThighP: -24, rThighY: -162, rShinP: -30, rShinY: -164, rUarmP: 34, rUarmY: 8, rFarmP: 32, rFarmY: 8, lUarmP: 36, lUarmY: -152, lFarmP: -14, lFarmY: 12, scabP: -22, sashP: -26 }, { type: "thrust3d", origin: "shR", pitch: 34, yaw: 8, length: 148, width: 34, intensity: 0.88 }, [{ frame: 0, dx: -16, dy: -8, alpha: 0.13 }]],
+      ["corkscrew", 50, 0, { ...AR, rootX: 224, airY: -30, pelvisYaw: -16, spineTwist: 22, torsoPitch: 26, torsoLeanYaw: -12, headPitch: -36, headYaw: 12, lThighP: -20, lThighY: -166, lShinP: -26, lShinY: -168, rThighP: -24, rThighY: -162, rShinP: -30, rShinY: -164, rUarmP: 36, rUarmY: 10, rFarmP: 34, rFarmY: 10, lUarmP: 38, lUarmY: -148, lFarmP: -16, lFarmY: 12, scabP: -24, sashP: -28 }, { type: "thrust3d", origin: "shR", pitch: 36, yaw: 10, length: 152, width: 40, intensity: 0.96 }, [{ frame: 1, dx: -12, dy: -12, alpha: 0.17 }]],
+      ["impact_drill", 90, 95, { ...AR, rootX: 232, airY: -14, pelvisYaw: 24, spineTwist: 18, torsoPitch: 28, torsoLeanYaw: 10, headPitch: -34, headYaw: 8, lThighP: -22, lThighY: -166, lShinP: -28, lShinY: -168, rThighP: -26, rThighY: -162, rShinP: -32, rShinY: -164, rUarmP: 36, rUarmY: 6, rFarmP: 34, rFarmY: 6, lUarmP: 36, lUarmY: -152, lFarmP: -14, lFarmY: 12, scabP: -24, sashP: -26 }, { type: "thrust3d", origin: "shR", pitch: 35, yaw: 6, length: 150, width: 44, intensity: 1.0, shockRing: true }, [{ frame: 1, dx: -22, dy: -22, alpha: 0.08 }, { frame: 2, dx: -10, dy: -12, alpha: 0.19 }]],
+      ["land_recover", 75, 0, { ...ST, rootX: 242, pelvisYaw: 16 }]
+    ]),
+    A("punch_26_air_back_backfist", "air", "air", "Air ← + P", "Air 26 — Mid-Air Back-Flip Backfist Counter", "Air High", 10, 3, 14, ["Air Retreat Evade", "Wide Backhand", "Micro-Stop 65ms"], "Anime Aerial Evade Counter Slap", [
+      ["air_lean_back", 45, 0, { ...AR, rootX: 204, airY: -32, pelvisYaw: -46, spineTwist: -14, torsoPitch: -66, torsoLeanYaw: 168, rUarmP: 58, rUarmY: 142, rFarmP: -44, rFarmY: 22 }],
+      ["air_backfist", 75, 65, { ...AR, rootX: 194, airY: -32, pelvisYaw: -58, spineTwist: 16, torsoPitch: -54, torsoLeanYaw: 172, rUarmP: -8, rUarmY: 10, rFarmP: -8, rFarmY: 8, rHand: "blade", lUarmP: 54, lUarmY: 24, lFarmP: -36, lFarmY: 14 }, { type: "arc3d", origin: "shoulder", rIn: 54, rOut: 134, pitchStart: -34, yawStart: 24, pitchEnd: 8, yawEnd: 8, intensity: 0.96 }, [{ frame: 0, dx: 10, alpha: 0.14 }]],
+      ["air_retract", 55, 0, { ...AR, rootX: 198, airY: -32, pelvisYaw: -24, torsoPitch: -72, rUarmP: 32, rUarmY: 16, rFarmP: -38, rFarmY: 12 }],
+      ["air_poise", 60, 0, { ...AR, rootX: 208, airY: -28, pelvisYaw: 14 }]
+    ]),
+    A("punch_27_djump_air_rush", "air", "air", "Double Jump + P", "Air 27 — Airborne Consecutive Meteor Barrage", "Air Multi-Hit", 9, 8, 16, ["Shreds Air Enemies", "3-Hit Sky Rush", "Micro-Stop 90ms"], "Goku / Vegeta Mid-Air Rapid Fist Barrage", [
+      ["air_hover", 45, 0, { ...AR, rootX: 212, airY: -40, pelvisYaw: 22, torsoPitch: -68, torsoLeanYaw: 12, lUarmP: 58, lUarmY: 24, lFarmP: -38, lFarmY: 16, rUarmP: 62, rUarmY: -28, rFarmP: -34, rFarmY: 14 }],
+      ["air_hit1_l", 50, 0, { ...AR, rootX: 218, airY: -42, pelvisYaw: 34, spineTwist: 18, torsoPitch: -66, torsoLeanYaw: 14, lUarmP: -6, lUarmY: 18, lFarmP: -6, lFarmY: 16, rUarmP: 62, rUarmY: -142, rFarmP: -18, rFarmY: 12 }, { type: "thrust3d", origin: "shL", pitch: -4, yaw: 16, length: 152, width: 26, intensity: 0.86 }, [{ frame: 0, dx: -6, alpha: 0.13 }]],
+      ["air_hit2_r", 50, 0, { ...AR, rootX: 222, airY: -44, pelvisYaw: -28, spineTwist: -18, torsoPitch: -66, torsoLeanYaw: 14, rUarmP: -12, rUarmY: -10, rFarmP: -12, rFarmY: -8, lUarmP: 62, lUarmY: -145, lFarmP: -18, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -10, yaw: -8, length: 156, width: 28, intensity: 0.90 }, [{ frame: 1, dx: -4, alpha: 0.16 }]],
+      ["air_hit3_l", 50, 0, { ...AR, rootX: 226, airY: -42, pelvisYaw: 30, spineTwist: 20, torsoPitch: -64, torsoLeanYaw: 14, lUarmP: 10, lUarmY: 28, lFarmP: 8, lFarmY: 24, rUarmP: 64, rUarmY: -146, rFarmP: -18, rFarmY: 14 }, { type: "thrust3d", origin: "shL", pitch: 10, yaw: 24, length: 154, width: 30, intensity: 0.92 }, [{ frame: 2, dx: -4, alpha: 0.16 }]],
+      ["air_smash", 90, 90, { ...AR, rootX: 230, airY: -40, pelvisYaw: 44, spineTwist: 26, torsoPitch: -58, torsoLeanYaw: 16, rUarmP: -2, rUarmY: 6, rFarmP: -2, rFarmY: 6, lUarmP: 64, lUarmY: -152, lFarmP: -16, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 6, length: 156, width: 40, intensity: 1.0, shockRing: true }, [{ frame: 2, dx: -8, alpha: 0.10 }, { frame: 3, dx: -4, alpha: 0.19 }]],
+      ["air_poise", 65, 0, { ...AR, rootX: 224, airY: -34, pelvisYaw: 16 }]
+    ]),
+    A("punch_28_djump_air_dash", "air", "special", "Double Jump + Dash P", "Air 28 — Air Gale Dash Piercing Dragon-Buster", "Air Mid (Heavy)", 14, 5, 19, ["Aerial Power Dash", "3-Ghost Sky Streak", "Shock Ring", "Micro-Stop 115ms"], "Anime Aerial Flash-Dash Buster Punch", [
+      ["sky_coil", 55, 0, { ...AR, rootX: 182, airY: -40, pelvisYaw: -54, spineTwist: -24, torsoPitch: -46, torsoLeanYaw: 14, lThighP: 24, lShinP: 84, rThighP: 54, rThighY: -162, rShinP: 50, rShinY: -168, rUarmP: 26, rUarmY: -154, rFarmP: -12, rFarmY: 14, lUarmP: 48, lUarmY: 26, lFarmP: -36, lFarmY: 18, lHand: "claw", scabP: 32 }],
+      ["sky_charge", 60, 0, { ...AR, rootX: 186, airY: -42, pelvisYaw: -60, spineTwist: -26, torsoPitch: -42, rThighP: 54, rShinP: 50, rUarmP: 20, rUarmY: -158, rFarmP: -14, rFarmY: 14, lHand: "claw", scabP: 34 }, [{ frame: 0, dx: -4, alpha: 0.13 }]],
+      ["sky_surge", 50, 0, { ...AR, rootX: 214, airY: -40, pelvisYaw: -18, spineTwist: -12, torsoPitch: -52, lThighP: 18, lShinP: 82, rThighP: 54, rThighY: -162, rShinP: 50, rShinY: -168, rUarmP: 24, rUarmY: -138, rFarmP: -10, rFarmY: 12, lUarmP: 56, lUarmY: 18, lFarmP: -34, lFarmY: 12 }, { type: "thrust3d", origin: "pelvis", pitch: 0, yaw: 6, length: 182, width: 34, intensity: 0.80 }, [{ frame: 1, dx: -18, alpha: 0.14 }]],
+      ["buster_impact", 95, 115, { ...AR, rootX: 236, airY: -38, pelvisYaw: 46, spineTwist: 28, torsoPitch: -50, torsoLeanYaw: 18, lThighP: 26, lShinP: 78, rThighP: 54, rThighY: -162, rShinP: 50, rShinY: -168, rUarmP: -4, rUarmY: 6, rFarmP: -4, rFarmY: 6, lUarmP: 64, lUarmY: -152, lFarmP: -16, lFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: -2, yaw: 6, length: 152, width: 46, intensity: 1.0, shockRing: true }, [{ frame: 1, dx: -32, alpha: 0.08 }, { frame: 2, dx: -18, alpha: 0.13 }, { frame: 2, dx: -8, alpha: 0.21 }]],
+      ["sky_glide", 60, 0, { ...AR, rootX: 244, airY: -34, pelvisYaw: 34, spineTwist: 16, torsoPitch: -62, rThighP: 54, rShinP: 50, rUarmP: 12, rUarmY: 12, rFarmP: 8, rFarmY: 12 }, { type: "thrust3d", origin: "shR", pitch: 2, yaw: 8, length: 138, width: 22, intensity: 0.44 }],
+      ["air_poise", 70, 0, { ...AR, rootX: 236, airY: -28, pelvisYaw: 16 }]
+    ])
+  ]
+};
+
+const d2r = d => d * Math.PI / 180;
+const add3 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+const scale3 = (v, s) => ({ x: v.x * s, y: v.y * s, z: v.z * s });
+function dir3(p, y) { const pr = d2r(p), yr = d2r(y), h = Math.cos(pr); return { x: h * Math.cos(yr), y: Math.sin(pr), z: h * Math.sin(yr) }; }
+function project3(pt) {
+  const P = SPRITE_DATA.projection, sc = P.focalLength / (P.focalLength - pt.z);
+  return { x: P.centerX + (pt.x - P.centerX) * sc, y: P.centerY + (pt.y - P.centerY) * sc, z: pt.z, sc };
+}
+
+function solvePose3D(pose) {
+  const B = SPRITE_DATA.bones, gY = SPRITE_DATA.projection.groundY;
+  const pyaw = d2r(pose.pelvisYaw), tyaw = d2r(pose.pelvisYaw + (pose.spineTwist || 0));
+  const hipLat = { x: -Math.sin(pyaw), y: 0, z: Math.cos(pyaw) };
+  const shLat = { x: -Math.sin(tyaw), y: 0, z: Math.cos(tyaw) };
+  const pelvis = { x: 0, y: 0, z: 0 };
+  const hipR = scale3(hipLat, +B.hipHalf), hipL = scale3(hipLat, -B.hipHalf);
+  const shoulder = scale3(dir3(pose.torsoPitch, pose.torsoLeanYaw), B.torso);
+  const shR = add3(shoulder, scale3(shLat, +B.shHalf)), shL = add3(shoulder, scale3(shLat, -B.shHalf));
+  const neckTop = add3(shoulder, scale3(dir3(pose.headPitch, pose.headYaw), B.neck));
+  const rKnee = add3(hipR, scale3(dir3(pose.rThighP, pose.rThighY), B.thigh));
+  const rAnk = add3(rKnee, scale3(dir3(pose.rShinP, pose.rShinY), B.shin));
+  const lKnee = add3(hipL, scale3(dir3(pose.lThighP, pose.lThighY), B.thigh));
+  const lAnk = add3(lKnee, scale3(dir3(pose.lShinP, pose.lShinY), B.shin));
+  const rElb = add3(shR, scale3(dir3(pose.rUarmP, pose.rUarmY), B.upperArm));
+  const rWrs = add3(rElb, scale3(dir3(pose.rFarmP, pose.rFarmY), B.forearm));
+  const lElb = add3(shL, scale3(dir3(pose.lUarmP, pose.lUarmY), B.upperArm));
+  const lWrs = add3(lElb, scale3(dir3(pose.lFarmP, pose.lFarmY), B.forearm));
+  const scabTip = add3(hipL, scale3(dir3(pose.scabP, pose.scabLocalY + pose.pelvisYaw), B.scabbard));
+  const sashTip = add3(hipL, scale3(dir3(pose.sashP, pose.sashLocalY + pose.pelvisYaw), 52));
+  const sashTip2 = add3(hipL, scale3(dir3((pose.sashP || 0) + 12, (pose.sashLocalY || -175) + pose.pelvisYaw - 10), 40));
+
+  const refY = pose.anchor === "pelvis" ? 189 : (pose.anchor === "r_foot" ? rAnk.y : lAnk.y) + B.footSole;
+  const dy = gY - refY + (pose.airY || 0), dx = pose.rootX, dz = pose.rootZ || 0;
+  const shift = p => ({ x: p.x + dx, y: p.y + dy, z: p.z + dz });
+  const w = {
+    pelvis: shift(pelvis), hipR: shift(hipR), hipL: shift(hipL),
+    shoulder: shift(shoulder), shR: shift(shR), shL: shift(shL), neckTop: shift(neckTop),
+    rKnee: shift(rKnee), rAnk: shift(rAnk), lKnee: shift(lKnee), lAnk: shift(lAnk),
+    rElb: shift(rElb), rWrs: shift(rWrs), lElb: shift(lElb), lWrs: shift(lWrs),
+    scabTip: shift(scabTip), sashTip: shift(sashTip), sashTip2: shift(sashTip2)
+  };
+  const p = {};
+  for (const k of Object.keys(w)) p[k] = project3(w[k]);
+  return { w, p };
+}
+
+function drawAnatomicalLimb3D(ctx, p1, p2, r1, r2, bulgeF, bulgeB, posF, posB) {
+  const sr1 = r1 * p1.sc, sr2 = r2 * p2.sc, dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+  if (len < 1.0) { ctx.beginPath(); ctx.arc((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5, Math.max(sr1, sr2), 0, Math.PI * 2); ctx.fill(); return; }
+  const ux = dx / len, uy = dy / len, bnx = -uy, bny = ux, fnx = uy, fny = -ux;
+  const scF = p1.sc * (1 - posF) + p2.sc * posF, scB = p1.sc * (1 - posB) + p2.sc * posB;
+  const rF = sr1 * (1 - posF) + sr2 * posF + bulgeF * scF, rB = sr1 * (1 - posB) + sr2 * posB + bulgeB * scB;
+  ctx.beginPath();
+  ctx.moveTo(p1.x + fnx * sr1, p1.y + fny * sr1);
+  ctx.quadraticCurveTo(p1.x + dx * posF + fnx * rF, p1.y + dy * posF + fny * rF, p2.x + fnx * sr2, p2.y + fny * sr2);
+  const ang = Math.atan2(dy, dx);
+  ctx.arc(p2.x, p2.y, sr2, ang - Math.PI / 2, ang + Math.PI / 2, false);
+  ctx.quadraticCurveTo(p1.x + dx * posB + bnx * rB, p1.y + dy * posB + bny * rB, p1.x + bnx * sr1, p1.y + bny * sr1);
+  ctx.arc(p1.x, p1.y, sr1, ang + Math.PI / 2, ang - Math.PI / 2, false);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawJointCap3D(ctx, pPrev, pJoint, pNext, radius, sharp) {
+  const v1x = pJoint.x - pPrev.x, v1y = pJoint.y - pPrev.y, v2x = pNext.x - pJoint.x, v2y = pNext.y - pJoint.y;
+  const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+  if (l1 < 2 || l2 < 2) return;
+  const u1x = v1x / l1, u1y = v1y / l1, u2x = v2x / l2, u2y = v2y / l2, dot = u1x * u2x + u1y * u2y;
+  if (dot > 0.86) return;
+  let bx = u1x - u2x, by = u1y - u2y;
+  const bl = Math.hypot(bx, by);
+  if (bl < 0.01) return;
+  bx /= bl; by /= bl;
+  const px = -by, py = bx, r = radius * pJoint.sc, tip = r * (1.0 + sharp * Math.min(1, (0.86 - dot) * 0.9));
+  ctx.beginPath();
+  ctx.moveTo(pJoint.x + px * r * 0.85, pJoint.y + py * r * 0.85);
+  ctx.quadraticCurveTo(pJoint.x + bx * tip, pJoint.y + by * tip, pJoint.x - px * r * 0.85, pJoint.y - py * r * 0.85);
+  ctx.arc(pJoint.x, pJoint.y, r * 0.85, Math.atan2(-py, -px), Math.atan2(py, px), false);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTorso3D(ctx, p, pelvisYaw, spineTwist) {
+  const pyaw = d2r(pelvisYaw), tyaw = d2r(pelvisYaw + (spineTwist || 0)), myaw = (pyaw + tyaw) * 0.5;
+  const wSh = Math.hypot(23.5 * Math.sin(tyaw), 19.5 * Math.cos(tyaw)) * p.shoulder.sc;
+  const wCh = Math.hypot(25.0 * Math.sin(tyaw), 21.5 * Math.cos(tyaw)) * p.shoulder.sc;
+  const wWa = Math.hypot(14.5 * Math.sin(myaw), 13.8 * Math.cos(myaw)) * p.pelvis.sc;
+  const wPe = Math.hypot(18.5 * Math.sin(pyaw), 16.5 * Math.cos(pyaw)) * p.pelvis.sc;
+  const dx = p.shoulder.x - p.pelvis.x, dy = p.shoulder.y - p.pelvis.y, len = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len, rnx = -uy, rny = ux, lnx = uy, lny = -ux;
+  const ch = { x: p.pelvis.x + dx * 0.76, y: p.pelvis.y + dy * 0.76 }, wa = { x: p.pelvis.x + dx * 0.28, y: p.pelvis.y + dy * 0.28 };
+  ctx.beginPath();
+  ctx.moveTo(p.pelvis.x + lnx * wPe, p.pelvis.y + lny * wPe);
+  ctx.bezierCurveTo(wa.x + lnx * wWa, wa.y + lny * wWa, ch.x + lnx * wCh, ch.y + lny * wCh, p.shoulder.x + lnx * wSh, p.shoulder.y + lny * wSh);
+  ctx.quadraticCurveTo(p.shoulder.x + ux * (12 * p.shoulder.sc), p.shoulder.y + uy * (12 * p.shoulder.sc), p.shoulder.x + rnx * wSh, p.shoulder.y + rny * wSh);
+  ctx.bezierCurveTo(ch.x + rnx * wCh, ch.y + rny * wCh, wa.x + rnx * wWa, wa.y + rny * wWa, p.pelvis.x + rnx * wPe, p.pelvis.y + rny * wPe);
+  ctx.arc(p.pelvis.x, p.pelvis.y, wPe, Math.atan2(rny, rnx), Math.atan2(lny, lnx), false);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(p.shoulder.x + ux * (4.5 * p.shoulder.sc), p.shoulder.y + uy * (4.5 * p.shoulder.sc), wSh * 1.02, 9.2 * p.shoulder.sc, Math.atan2(rny, rnx), 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.shL.x, p.shL.y, 12.8 * p.shL.sc, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.shR.x, p.shR.y, 13.0 * p.shR.sc, 0, Math.PI * 2); ctx.fill();
+  drawAnatomicalLimb3D(ctx, p.shoulder, p.neckTop, 11.0, 9.2, 0.8, 0.4, 0.45, 0.45);
+}
+
+const HEAD_PROFILE = [[-11,2],[-9,-8],[-12,-18],[-16,-28],[-22,-41],[-13,-43],[-15,-51],[-3,-49],[3,-51],[8,-47],[21,-47],[16,-42],[22,-36],[17,-32],[16,-28],[20,-22],[16,-20],[16,-16],[15,-12],[11,-9],[11,-2],[12,2]];
+const HEAD_FRONT = [[-10,2],[-10,-8],[-14,-18],[-15,-28],[-18,-41],[-12,-44],[-11,-51],[-3,-48],[0,-52],[3,-48],[11,-51],[12,-44],[18,-41],[15,-28],[15,-23],[14,-18],[13,-14],[11,-11],[8,-8],[9,-5],[10,-1],[10,2]];
+function drawHead3D(ctx, neckTop, headPitch, headYaw) {
+  const c = Math.cos(d2r(headYaw)), pBlend = Math.abs(c), sgn = c >= 0 ? 1 : -1;
+  ctx.save(); ctx.translate(neckTop.x, neckTop.y); ctx.rotate(d2r(headPitch + 90)); ctx.scale(sgn * neckTop.sc, neckTop.sc);
+  ctx.beginPath();
+  for (let i = 0; i < HEAD_PROFILE.length; i++) {
+    const x = pBlend * HEAD_PROFILE[i][0] + (1 - pBlend) * HEAD_FRONT[i][0];
+    const y = pBlend * HEAD_PROFILE[i][1] + (1 - pBlend) * HEAD_FRONT[i][1];
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function drawHand3D(ctx, wrist, elbow, sc, style = "fist") {
+  ctx.save(); ctx.translate(wrist.x, wrist.y); ctx.rotate(Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x)); ctx.scale(sc, sc);
+  ctx.beginPath();
+  if (style === "blade") {
+    ctx.moveTo(-4,-5); ctx.lineTo(15,-6); ctx.quadraticCurveTo(23,-3,24,1); ctx.quadraticCurveTo(19,6,9,7); ctx.lineTo(4,13); ctx.quadraticCurveTo(-2,12,-4,6);
+  } else if (style === "claw") {
+    ctx.moveTo(-4,-5); ctx.lineTo(11,-10); ctx.lineTo(18,-7); ctx.lineTo(12,-3); ctx.lineTo(21,0); ctx.lineTo(12,3); ctx.lineTo(19,7); ctx.lineTo(8,8); ctx.lineTo(4,13); ctx.quadraticCurveTo(-2,12,-4,6);
+  } else {
+    ctx.moveTo(-4,-6); ctx.lineTo(10,-7); ctx.quadraticCurveTo(15,-4,15,2); ctx.quadraticCurveTo(14,8,8,9); ctx.lineTo(2,9); ctx.lineTo(4,12); ctx.quadraticCurveTo(-2,13,-4,7);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function drawFoot3D(ctx, wAnk, pAnk, footP, footY, isPlanted) {
+  const fd = dir3(isPlanted ? 0 : footP, footY);
+  const pToe = project3(add3(wAnk, scale3(fd, 35))), pBall = project3(add3(wAnk, scale3(fd, 21))), pHeel = project3(add3(wAnk, scale3(fd, -12)));
+  const dx = pToe.x - pHeel.x, dy = pToe.y - pHeel.y, len = Math.max(10, Math.hypot(dx, dy)), ux = dx / len, uy = dy / len;
+  let nx = -uy, ny = ux; if (ny < 0) { nx = -nx; ny = -ny; }
+  const sc = pAnk.sc, sole = isPlanted ? 9.5 * sc : 6.2 * sc, inst = (6.8 + 3.2 * Math.abs(fd.z)) * sc;
+  ctx.beginPath();
+  ctx.moveTo(pHeel.x - nx * inst * 0.55, pHeel.y - ny * inst * 0.55);
+  ctx.quadraticCurveTo(pAnk.x + ux * 8 * sc - nx * inst, pAnk.y + uy * 8 * sc - ny * inst, pToe.x + nx * sole * 0.45, pToe.y + ny * sole * 0.45);
+  ctx.quadraticCurveTo(pToe.x + nx * sole, pToe.y + ny * sole, pBall.x + nx * sole, pBall.y + ny * sole);
+  ctx.quadraticCurveTo((pHeel.x + pBall.x) * 0.5 + nx * sole * 0.72, (pHeel.y + pBall.y) * 0.5 + ny * sole * 0.72, pHeel.x + nx * sole, pHeel.y + ny * sole);
+  ctx.quadraticCurveTo(pHeel.x - ux * 4 * sc, pHeel.y, pHeel.x - nx * inst * 0.55, pHeel.y - ny * inst * 0.55);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawSash3D(ctx, pHipL, pTip1, pTip2) {
+  const rib = (tip, wB) => {
+    const mx = (pHipL.x + tip.x) * 0.5, my = (pHipL.y + tip.y) * 0.5 - 6 * pHipL.sc;
+    ctx.beginPath(); ctx.moveTo(pHipL.x, pHipL.y - wB * pHipL.sc); ctx.quadraticCurveTo(mx, my - 5 * pHipL.sc, tip.x, tip.y); ctx.quadraticCurveTo(mx, my + 4 * pHipL.sc, pHipL.x, pHipL.y + 2 * pHipL.sc); ctx.closePath(); ctx.fill();
+  };
+  rib(pTip1, 8.5); if (pTip2) rib(pTip2, 5.5);
+}
+
+function drawScabbard3D(ctx, wHipL, wTip, p1, p2, isGhost) {
+  const pal = SPRITE_DATA.palette, dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.max(4, Math.hypot(dx, dy)), nx = -dy / len, ny = dx / len;
+  const r1 = 8.8 * p1.sc, r2 = 8.8 * p2.sc, nearTip = wTip.z >= wHipL.z;
+  const band = (a, b, col) => {
+    ctx.fillStyle = col; ctx.beginPath();
+    ctx.moveTo(p1.x + nx * a, p1.y + ny * a); ctx.lineTo(p2.x + nx * b, p2.y + ny * b);
+    ctx.arc(p2.x, p2.y, Math.max(1, b), Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+    ctx.lineTo(p1.x - nx * a, p1.y - ny * a);
+    ctx.arc(p1.x, p1.y, Math.max(1, a), Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+    ctx.closePath(); ctx.fill();
+  };
+  band(r1 + 2.2 * p1.sc, r2 + 2.2 * p2.sc, pal.silhouette);
+  if (isGhost) return;
+  band(r1, r2, pal.scabbardBody);
+  ctx.strokeStyle = pal.scabbardHighlight; ctx.lineWidth = 3.4 * ((p1.sc + p2.sc) * 0.5);
+  ctx.beginPath(); ctx.moveTo(p1.x - nx * 2.5 * p1.sc, p1.y - ny * 2.5 * p1.sc); ctx.lineTo(p2.x - nx * 2.5 * p2.sc, p2.y - ny * 2.5 * p2.sc); ctx.stroke();
+  const rx = 11.2 * p2.sc * (nearTip ? 1 : 0.92), ry = 11.2 * p2.sc;
+  ctx.save(); ctx.translate(p2.x, p2.y); ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = pal.silhouette; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = pal.scabbardCapRim; ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = pal.scabbardBody; ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.57, ry * 0.57, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function enqueueSmear3D(queue, smear, w) {
+  if (!smear) return;
+  const pal = SPRITE_DATA.palette, intensity = smear.intensity || 0.88;
+  const origin = w[smear.origin || "pelvis"] || w.pelvis;
+  if (smear.type === "thrust3d") {
+    const d = dir3(smear.pitch, smear.yaw);
+    const tail3 = add3(origin, scale3(d, -16)), tip3 = add3(origin, scale3(d, smear.length));
+    const pTail = project3(tail3), pTip = project3(tip3);
+    queue.push({
+      z: (tail3.z + tip3.z) * 0.5,
+      draw: ctx => {
+        const dx = pTip.x - pTail.x, dy = pTip.y - pTail.y, len = Math.max(1, Math.hypot(dx, dy));
+        const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, width = smear.width * pTip.sc;
+        ctx.save();
+        ctx.globalAlpha = 0.36 * intensity; ctx.fillStyle = pal.smearSweep;
+        ctx.beginPath(); ctx.moveTo(pTail.x, pTail.y); ctx.lineTo(pTip.x + nx * width * 0.44, pTip.y + ny * width * 0.44);
+        ctx.quadraticCurveTo(pTip.x + ux * 24, pTip.y + uy * 24, pTip.x - nx * width * 0.44, pTip.y - ny * width * 0.44); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.82 * intensity; ctx.strokeStyle = pal.smearCore;
+        for (let i = -1; i <= 1; i++) {
+          const off = i * width * 0.34; ctx.lineWidth = (i === 0 ? 4.4 : 2.4) * pTip.sc;
+          ctx.beginPath(); ctx.moveTo(pTail.x + nx * off, pTail.y + ny * off);
+          ctx.lineTo(pTip.x + ux * (i === 0 ? 16 : 6) + nx * off * 0.38, pTip.y + uy * (i === 0 ? 16 : 6) + ny * off * 0.38); ctx.stroke();
+        }
+        ctx.globalAlpha = 0.45 * intensity; ctx.strokeStyle = pal.smearGlint; ctx.lineWidth = 2 * pTip.sc;
+        ctx.beginPath(); ctx.moveTo(pTail.x + nx * 6, pTail.y + ny * 6); ctx.lineTo(pTip.x + nx * 3, pTip.y + ny * 3); ctx.stroke();
+        if (smear.shockRing) {
+          const rx = pTip.x - ux * 18 * pTip.sc, ry = pTip.y - uy * 18 * pTip.sc;
+          ctx.translate(rx, ry); ctx.rotate(Math.atan2(dy, dx));
+          ctx.globalAlpha = 0.65 * intensity; ctx.strokeStyle = pal.smearCore; ctx.lineWidth = 3.2 * pTip.sc;
+          ctx.beginPath(); ctx.ellipse(0, 0, 12 * pTip.sc, width * 0.92, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 0.55 * intensity; ctx.strokeStyle = pal.smearGlint; ctx.lineWidth = 1.6 * pTip.sc;
+          ctx.beginPath(); ctx.ellipse(4 * pTip.sc, 0, 9 * pTip.sc, width * 0.68, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    });
+  } else if (smear.type === "arc3d") {
+    const steps = 28, ptsOut = [], ptsIn = [], wOut = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, pitch = smear.pitchStart + (smear.pitchEnd - smear.pitchStart) * t, yaw = smear.yawStart + (smear.yawEnd - smear.yawStart) * t;
+      const d = dir3(pitch, yaw), swell = Math.pow(Math.sin(t * Math.PI * 0.90), 0.72);
+      const ro = smear.rOut * (0.94 + 0.06 * swell), ri = ro - (ro - smear.rIn) * Math.max(0.06, swell);
+      const wo = add3(origin, scale3(d, ro)); wOut.push(wo); ptsOut.push(project3(wo)); ptsIn.push(project3(add3(origin, scale3(d, ri))));
+    }
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps, o1 = ptsOut[i], o2 = ptsOut[i + 1], n1 = ptsIn[i], n2 = ptsIn[i + 1];
+      queue.push({
+        z: (wOut[i].z + wOut[i + 1].z) * 0.5,
+        draw: ctx => {
+          ctx.save(); ctx.globalAlpha = 0.54 * intensity; ctx.fillStyle = pal.smearSweep;
+          ctx.beginPath(); ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y); ctx.lineTo(n2.x, n2.y); ctx.lineTo(n1.x, n1.y); ctx.closePath(); ctx.fill();
+          if (t > 0.14) {
+            ctx.globalAlpha = (0.70 + 0.25 * t) * intensity; ctx.strokeStyle = pal.smearCore;
+            [0.95, 0.78, 0.58].forEach((f, idx) => {
+              ctx.lineWidth = (idx === 0 ? 4.0 : 2.1) * ((o1.sc + o2.sc) * 0.5);
+              ctx.beginPath(); ctx.moveTo(n1.x + (o1.x - n1.x) * f, n1.y + (o1.y - n1.y) * f); ctx.lineTo(n2.x + (o2.x - n2.x) * f, n2.y + (o2.y - n2.y) * f); ctx.stroke();
+            });
+          }
+          if (t > 0.35) {
+            ctx.globalAlpha = 0.42 * intensity; ctx.strokeStyle = pal.smearGlint; ctx.lineWidth = 2.0 * o2.sc;
+            ctx.beginPath(); ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      });
+    }
+  }
+}
+
+function renderRigCore(ctx, pose, smear, isGhost) {
+  const { w, p } = solvePose3D(pose), pal = SPRITE_DATA.palette, queue = [], push = (z, fn) => queue.push({ z, draw: fn });
+  if (!isGhost) enqueueSmear3D(queue, smear, w);
+
+  push((w.hipL.z + w.lKnee.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.hipL, p.lKnee, 18.0, 10.2, 6.2, 3.2, 0.38, 0.44); });
+  push((w.lKnee.z + w.lAnk.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.lKnee, p.lAnk, 10.2, 6.6, 0.8, 7.2, 0.42, 0.28); drawJointCap3D(c, p.hipL, p.lKnee, p.lAnk, 10.2, 0.28); });
+  push(w.lAnk.z + 2, c => { c.fillStyle = pal.silhouette; drawFoot3D(c, w.lAnk, p.lAnk, pose.lFootP, pose.lFootY, pose.lPlanted); });
+
+  push((w.hipR.z + w.rKnee.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.hipR, p.rKnee, 18.2, 10.2, 6.5, 3.2, 0.38, 0.44); });
+  push((w.rKnee.z + w.rAnk.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.rKnee, p.rAnk, 10.2, 6.6, 0.8, 7.4, 0.42, 0.28); drawJointCap3D(c, p.hipR, p.rKnee, p.rAnk, 10.2, 0.28); });
+  push(w.rAnk.z + 2, c => { c.fillStyle = pal.silhouette; drawFoot3D(c, w.rAnk, p.rAnk, pose.rFootP, pose.rFootY, pose.rPlanted); });
+
+  push((w.shL.z + w.lElb.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.shL, p.lElb, 12.6, 8.2, 3.4, 2.4, 0.46, 0.46); });
+  push((w.lElb.z + w.lWrs.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.lElb, p.lWrs, 8.4, 5.2, 3.2, 2.0, 0.28, 0.30); drawJointCap3D(c, p.shL, p.lElb, p.lWrs, 8.2, 0.36); });
+  push(w.lWrs.z + 2, c => { c.fillStyle = pal.silhouette; drawHand3D(c, p.lWrs, p.lElb, p.lWrs.sc, pose.lHand); });
+
+  push((w.shR.z + w.rElb.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.shR, p.rElb, 12.8, 8.4, 3.4, 2.4, 0.46, 0.46); });
+  push((w.rElb.z + w.rWrs.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.rElb, p.rWrs, 8.4, 5.2, 3.2, 2.0, 0.28, 0.30); drawJointCap3D(c, p.shR, p.rElb, p.rWrs, 8.4, 0.36); });
+  push(w.rWrs.z + 2, c => { c.fillStyle = pal.silhouette; drawHand3D(c, p.rWrs, p.rElb, p.rWrs.sc, pose.rHand); });
+
+  push((w.pelvis.z + w.shoulder.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawTorso3D(c, p, pose.pelvisYaw, pose.spineTwist); });
+  push(w.neckTop.z + 1, c => { c.fillStyle = pal.silhouette; drawHead3D(c, p.neckTop, pose.headPitch, pose.headYaw); });
+  push((w.hipL.z + w.sashTip.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawSash3D(c, p.hipL, p.sashTip, p.sashTip2); });
+  push((w.hipL.z + w.scabTip.z) * 0.5, c => drawScabbard3D(c, w.hipL, w.scabTip, p.hipL, p.scabTip, isGhost));
+
+  queue.sort((a, b) => a.z - b.z);
+  for (const item of queue) item.draw(ctx);
+}
+
+const ghostCanvas = document.createElement("canvas");
+ghostCanvas.width = 512; ghostCanvas.height = 512;
+const gCtx = ghostCanvas.getContext("2d");
+
+function drawCharacterFrame3D(ctx, attack, frame, offsetX, offsetY, renderGhosts = true) {
+  ctx.save(); ctx.translate(offsetX, offsetY);
+  if (renderGhosts && frame.ghosts && frame.ghosts.length > 0) {
+    for (const g of frame.ghosts) {
+      const ref = attack.frames[g.frame] || frame, gPose = Object.assign({}, ref.pose);
+      if (g.poseDelta) for (const k of Object.keys(g.poseDelta)) gPose[k] = (gPose[k] || 0) + g.poseDelta[k];
+      if (g.dx) gPose.rootX = (gPose.rootX || 0) + g.dx;
+      if (g.dy) gPose.airY = (gPose.airY || 0) + g.dy;
+      if (g.dz) gPose.rootZ = (gPose.rootZ || 0) + g.dz;
+      gCtx.clearRect(0, 0, 512, 512);
+      renderRigCore(gCtx, gPose, null, true);
+      ctx.save(); ctx.globalAlpha = g.alpha != null ? g.alpha : 0.15; ctx.drawImage(ghostCanvas, 0, 0); ctx.restore();
+    }
+  }
+  renderRigCore(ctx, frame.pose, frame.smear, false);
+  ctx.restore();
+}
+
+function renderSpriteSheet(canvas, attack) {
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = SPRITE_DATA.palette.background;
+  ctx.fillRect(0, 0, attack.sheetSize.w, attack.sheetSize.h);
+  attack.frames.forEach((frame, i) => drawCharacterFrame3D(ctx, attack, frame, i * 512, 0, true));
+}
+
+function downloadCanvas(canvas, filename) {
+  const a = document.createElement("a"); a.download = filename; a.href = canvas.toDataURL("image/png"); a.click();
+}
+
+const sheetsContainer = document.getElementById("sheetsContainer");
+const previewSelector = document.getElementById("previewSelector");
+const previewInfo = document.getElementById("previewInfo");
+const sheetCanvases = [], cardNodes = [], selectorBtns = [];
+
+SPRITE_DATA.attacks.forEach((atk, idx) => {
+  const card = document.createElement("div");
+  card.className = "sheet-card" + (atk.weight === "special" ? " special-card" : "");
+  card.dataset.cat = atk.category;
+  const td = atk.tekkenData;
+  const head = document.createElement("div");
+  head.className = "sheet-head";
+  head.innerHTML = `<div><div class="sheet-title">${atk.name}<span class="tag ${atk.weight}">${atk.weight}</span><span class="tag frames">${atk.frameCount}F</span><span class="tag input">${atk.input}</span></div><div class="sheet-meta">${atk.inspiration} · i${td.startupF} (${td.hitLevel}) · ${td.properties.join(" · ")} · ${atk.sheetSize.w}×${atk.sheetSize.h}</div></div>`;
+  const dlBtn = document.createElement("button"); dlBtn.textContent = "Download PNG"; head.appendChild(dlBtn);
+  const canvas = document.createElement("canvas"); canvas.className = "sheet-canvas"; canvas.width = atk.sheetSize.w; canvas.height = atk.sheetSize.h;
+  renderSpriteSheet(canvas, atk);
+  dlBtn.onclick = () => downloadCanvas(canvas, atk.filename);
+  sheetCanvases.push({ canvas, filename: atk.filename });
+  card.appendChild(head); card.appendChild(canvas); sheetsContainer.appendChild(card); cardNodes.push(card);
+
+  const pBtn = document.createElement("button");
+  if (atk.weight === "special") pBtn.className = "power-btn";
+  pBtn.dataset.cat = atk.category;
+  pBtn.textContent = `${idx + 1}. ${atk.input}`;
+  pBtn.title = atk.name;
+  pBtn.onclick = () => selectPreview(idx);
+  previewSelector.appendChild(pBtn); selectorBtns.push(pBtn);
+});
+
+let activeCat = "all", activeAttackIdx = 0, activeFrameIdx = 0, isPlaying = true, speedMult = 1.0, useMicroStops = true, showGhosts = true, onionSkin = false, showGuide = true, lastTick = performance.now();
+const previewCanvas = document.getElementById("previewCanvas"), pCtx = previewCanvas.getContext("2d");
+
+document.querySelectorAll(".flt-btn").forEach(btn => {
+  btn.onclick = () => {
+    activeCat = btn.dataset.cat;
+    document.querySelectorAll(".flt-btn").forEach(b => b.classList.toggle("active", b === btn));
+    cardNodes.forEach(c => c.classList.toggle("hidden", activeCat !== "all" && c.dataset.cat !== activeCat));
+    let firstVisible = -1;
+    selectorBtns.forEach((b, i) => {
+      const vis = activeCat === "all" || b.dataset.cat === activeCat;
+      b.style.display = vis ? "" : "none";
+      if (vis && firstVisible === -1) firstVisible = i;
+    });
+    if (activeCat !== "all" && SPRITE_DATA.attacks[activeAttackIdx].category !== activeCat && firstVisible >= 0) selectPreview(firstVisible);
+  };
+});
+
+document.getElementById("btnDownloadAll").onclick = () => sheetCanvases.forEach((item, i) => setTimeout(() => downloadCanvas(item.canvas, item.filename), i * 180));
+document.getElementById("btnDownloadJson").onclick = () => {
+  const a = document.createElement("a"); a.download = "shadow_ronin_28_punches_3d.json";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(SPRITE_DATA, null, 2)], { type: "application/json" })); a.click();
+};
+document.getElementById("btnCopyJson").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(SPRITE_DATA, null, 2));
+    const b = document.getElementById("btnCopyJson"); b.textContent = "Copied!"; setTimeout(() => { b.textContent = "Copy JSON"; }, 1400);
+  } catch (e) {}
+};
+
+function renderPreview() {
+  const atk = SPRITE_DATA.attacks[activeAttackIdx], frame = atk.frames[activeFrameIdx];
+  pCtx.fillStyle = SPRITE_DATA.palette.background; pCtx.fillRect(0, 0, 512, 512);
+  if (onionSkin && activeFrameIdx > 0) {
+    pCtx.save(); pCtx.globalAlpha = 0.22;
+    drawCharacterFrame3D(pCtx, atk, atk.frames[activeFrameIdx - 1], 0, 0, false); pCtx.restore();
+  }
+  drawCharacterFrame3D(pCtx, atk, frame, 0, 0, showGhosts);
+  if (showGuide) {
+    const { p } = solvePose3D(frame.pose);
+    pCtx.save();
+    pCtx.strokeStyle = "rgba(255,255,255,0.24)"; pCtx.lineWidth = 1;
+    pCtx.beginPath(); pCtx.moveTo(20, 446); pCtx.lineTo(492, 446); pCtx.stroke();
+    const link = (a, b, col) => { pCtx.strokeStyle = col; pCtx.beginPath(); pCtx.moveTo(a.x, a.y); pCtx.lineTo(b.x, b.y); pCtx.stroke(); };
+    pCtx.lineWidth = 1.25;
+    link(p.pelvis, p.shoulder, "rgba(156,212,255,0.55)");
+    link(p.shL, p.lElb, "rgba(167,232,190,0.65)"); link(p.lElb, p.lWrs, "rgba(167,232,190,0.65)");
+    link(p.shR, p.rElb, "rgba(255,190,115,0.75)"); link(p.rElb, p.rWrs, "rgba(255,190,115,0.75)");
+    pCtx.fillStyle = "rgba(13,18,25,0.82)"; pCtx.fillRect(14, 14, 286, 48);
+    pCtx.fillStyle = "#e7ecf2"; pCtx.font = "bold 13px system-ui, sans-serif";
+    const stopTxt = (useMicroStops && frame.hitstopMs) ? ` · HITSTOP +${frame.hitstopMs}ms` : "";
+    pCtx.fillText(`F${activeFrameIdx + 1}/${atk.frameCount} · ${frame.phase.toUpperCase()}${stopTxt}`, 24, 34);
+    pCtx.font = "11.5px system-ui, sans-serif"; pCtx.fillStyle = atk.weight === "special" ? "#ffd49c" : "#9cd4ff";
+    pCtx.fillText(`${atk.input} · ${atk.tekkenData.hitLevel} · ${frame.durationMs}ms`, 24, 51);
+    pCtx.restore();
+  }
+}
+
+function selectPreview(idx) {
+  activeAttackIdx = idx; activeFrameIdx = 0; lastTick = performance.now();
+  selectorBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
+  const atk = SPRITE_DATA.attacks[idx];
+  previewInfo.textContent = `${atk.name} · ${atk.input} · ${atk.frameCount}F (${atk.weight.toUpperCase()}) · ${atk.tekkenData.properties.join(" · ")}`;
+  renderPreview();
+}
+function togglePlayPause() {
+  isPlaying = !isPlaying; const b = document.getElementById("btnPlayPause");
+  b.textContent = isPlaying ? "Pause" : "Play"; b.classList.toggle("active", isPlaying); lastTick = performance.now();
+}
+function stepFrame(dir) {
+  isPlaying = false; const b = document.getElementById("btnPlayPause"); b.textContent = "Play"; b.classList.remove("active");
+  const len = SPRITE_DATA.attacks[activeAttackIdx].frames.length; activeFrameIdx = (activeFrameIdx + dir + len) % len; renderPreview();
+}
+
+document.getElementById("btnPlayPause").onclick = togglePlayPause;
+document.getElementById("btnPrev").onclick = () => stepFrame(-1);
+document.getElementById("btnNext").onclick = () => stepFrame(1);
+document.querySelectorAll(".spd-btn").forEach(btn => {
+  btn.onclick = () => { speedMult = parseFloat(btn.dataset.spd); document.querySelectorAll(".spd-btn").forEach(b => b.classList.toggle("active", b === btn)); };
+});
+document.getElementById("btnMicroStop").onclick = () => {
+  useMicroStops = !useMicroStops; const b = document.getElementById("btnMicroStop");
+  b.textContent = `Micro-Stops: ${useMicroStops ? "ON" : "OFF"}`; b.classList.toggle("active", useMicroStops); renderPreview();
+};
+document.getElementById("btnGhosts").onclick = () => {
+  showGhosts = !showGhosts; const b = document.getElementById("btnGhosts");
+  b.textContent = `Trail Ghosts: ${showGhosts ? "ON" : "OFF"}`; b.classList.toggle("active", showGhosts); renderPreview();
+};
+document.getElementById("btnOnion").onclick = () => {
+  onionSkin = !onionSkin; const b = document.getElementById("btnOnion");
+  b.textContent = `Onion Skin: ${onionSkin ? "ON" : "OFF"}`; b.classList.toggle("active", onionSkin); renderPreview();
+};
+document.getElementById("btnDebug").onclick = () => {
+  showGuide = !showGuide; const b = document.getElementById("btnDebug");
+  b.textContent = `3D Rig Debug: ${showGuide ? "ON" : "OFF"}`; b.classList.toggle("active", showGuide); renderPreview();
+};
+
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); stepFrame(-1); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); stepFrame(1); }
+  else if (e.code === "ArrowUp") { e.preventDefault(); selectPreview((activeAttackIdx - 1 + SPRITE_DATA.attacks.length) % SPRITE_DATA.attacks.length); }
+  else if (e.code === "ArrowDown") { e.preventDefault(); selectPreview((activeAttackIdx + 1) % SPRITE_DATA.attacks.length); }
+});
+
+function tickPreview(now) {
+  if (isPlaying) {
+    const atk = SPRITE_DATA.attacks[activeAttackIdx], frame = atk.frames[activeFrameIdx];
+    const interval = ((frame.durationMs + (useMicroStops ? (frame.hitstopMs || 0) : 0)) * 1.35) / speedMult;
+    if (now - lastTick >= interval) { activeFrameIdx = (activeFrameIdx + 1) % atk.frames.length; lastTick = now; renderPreview(); }
+  }
+  requestAnimationFrame(tickPreview);
+}
+
+selectPreview(0);
+requestAnimationFrame(tickPreview);
+</script>
+</body>
+</html>

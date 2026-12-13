@@ -1,0 +1,1298 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shadow Ronin — 3D-in-2D Anatomical Kick &amp; Dash-Slash Animator (13 Moves)</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px;
+  background: #12151a;
+  color: #e7ecf2;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+.header {
+  max-width: 1360px;
+  margin: 0 auto 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #2a313c;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+h1 { margin: 0; font-size: 20px; letter-spacing: 0.04em; }
+.sub { margin: 4px 0 0; font-size: 13px; color: #95a2b3; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+button {
+  background: #252f3d;
+  color: #eef3f8;
+  border: 1px solid #465a7a;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: #344257; }
+button.primary { background: #465a7a; border-color: #6d88b0; }
+button.primary:hover { background: #566e94; }
+button.active { background: #465a7a; border-color: #a6bee2; }
+button.special-btn { border-color: #9e6b3b; background: #362619; color: #ffd7a6; }
+button.special-btn:hover { background: #4c3522; }
+button.special-btn.active { background: #704924; border-color: #ffbe73; }
+.container {
+  max-width: 1360px;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+.preview-box {
+  background: #1a1f27;
+  border: 1px solid #2b323e;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+.preview-wrap {
+  width: 300px;
+  height: 300px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #3c4654;
+  flex-shrink: 0;
+}
+#previewCanvas { width: 100%; height: 100%; display: block; }
+.preview-controls { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 300px; }
+.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.label-sm { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8c99aa; margin-right: 4px; }
+.sheet-card {
+  background: #1a1f27;
+  border: 1px solid #2b323e;
+  border-radius: 10px;
+  padding: 16px;
+}
+.sheet-card.special-card { border-color: #6b4c2e; background: #1e1b18; }
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sheet-title { font-size: 15px; font-weight: 700; }
+.tag {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tag.light { background: #233f5a; color: #9cd4ff; }
+.tag.heavy { background: #4c232d; color: #ffb3bf; }
+.tag.special { background: #5a3818; color: #ffd49c; }
+.tag.frames { background: #2a303a; color: #c7d1de; }
+.tag.input { background: #26362c; color: #a7e8be; }
+.sheet-meta { font-size: 12px; color: #8f9cad; margin-top: 3px; }
+.sheet-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+  border: 1px solid #3c4654;
+}
+.kbd-hint { font-size: 11.5px; color: #7e8b9c; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>SHADOW RONIN — 3D-IN-2D ANATOMICAL KICK &amp; DASH-SLASH ANIMATOR</h1>
+    <p class="sub">Mid-Grey (#808080) · Zero Text on Exports · 13 Positional / Jump / Double-Jump / Micro-Stop Moves + Special 7 Charged Dash-Slash Kick</p>
+  </div>
+  <div class="toolbar">
+    <button class="primary" id="btnDownloadAll">Download All 13 PNGs</button>
+    <button id="btnDownloadJson">Download JSON</button>
+    <button id="btnCopyJson">Copy JSON</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="preview-box">
+    <div class="preview-wrap">
+      <canvas id="previewCanvas" width="512" height="512"></canvas>
+    </div>
+    <div class="preview-controls">
+      <div class="sheet-title">Live Game Action Workbench (Separate from Clean Exports)</div>
+      <div class="control-row" id="previewSelector"></div>
+      <div class="control-row">
+        <span class="label-sm">Transport:</span>
+        <button id="btnPrev">◀ Prev</button>
+        <button id="btnPlayPause" class="active">Pause</button>
+        <button id="btnNext">Next ▶</button>
+        <span class="label-sm" style="margin-left:8px;">Speed:</span>
+        <button class="spd-btn" data-spd="0.25">0.25×</button>
+        <button class="spd-btn" data-spd="0.5">0.5×</button>
+        <button class="spd-btn active" data-spd="1">1.0×</button>
+        <button class="spd-btn" data-spd="1.5">1.5×</button>
+      </div>
+      <div class="control-row">
+        <span class="label-sm">Game FX:</span>
+        <button id="btnMicroStop" class="active">Micro-Stops: ON</button>
+        <button id="btnGhosts" class="active">Trail Ghosts: ON</button>
+        <button id="btnOnion">Onion Skin: OFF</button>
+        <button id="btnDebug" class="active">3D Rig Debug: ON</button>
+      </div>
+      <div class="sheet-meta" id="previewInfo"></div>
+      <div class="kbd-hint">Keys: [← / →] Step Frame · [↑ / ↓] Switch Move · [Space] Play / Pause</div>
+    </div>
+  </div>
+  <div id="sheetsContainer" class="container" style="margin:0;"></div>
+</div>
+
+<script>
+const SPRITE_DATA = {
+  "character": "Shadow Ronin",
+  "style": "Detailed 3D anatomical skeletal rig projected to 2D anime side-view silhouette with afterimage trail ghosts & micro-stops",
+  "palette": {
+    "background": "#808080",
+    "silhouette": "#000000",
+    "scabbardBody": "#0D1219",
+    "scabbardHighlight": "#465A7A",
+    "scabbardCapRim": "#A2ADB9",
+    "bladeEdge": "#A2ADB9",
+    "smearCore": "#000000",
+    "smearSweep": "#0D1219",
+    "smearGlint": "#465A7A"
+  },
+  "projection": {
+    "mode": "weak_perspective_2d_side",
+    "focalLength": 900,
+    "centerX": 256,
+    "centerY": 260,
+    "groundY": 446,
+    "frameWidth": 512,
+    "frameHeight": 512,
+    "textOverlay": false
+  },
+  "bones": {
+    "torso": 124,
+    "neck": 18,
+    "thigh": 96,
+    "shin": 86,
+    "upperArm": 60,
+    "forearm": 54,
+    "footSole": 11,
+    "scabbard": 160,
+    "katana": 148,
+    "hipHalf": 10,
+    "shHalf": 21
+  },
+  "attacks": [
+    {
+      "id": "kick_01_light_front_thrust",
+      "name": "Light Kick 1 — Jin f+4 Front Thrust Kick",
+      "filename": "kick_01_light_front_thrust.png",
+      "weight": "light",
+      "input": "Neutral / → + Kick",
+      "frameCount": 3,
+      "sheetSize": { "w": 1536, "h": 512 },
+      "tekkenData": { "hitLevel": "Mid", "startupF": 16, "activeF": 2, "recoveryF": 19, "properties": ["CH Launcher", "Micro-Stop 55ms"] },
+      "inspiration": "Tekken 8 Jin Front Thrust Kick (f+4) / Hwoarang Flamingo Poke",
+      "frames": [
+        { "index": 0, "phase": "startup", "durationMs": 65, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 218, "y": 446 }, "pose": { "rootX": 218, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 28, "spineTwist": -8, "torsoPitch": -85, "torsoLeanYaw": 0, "headPitch": -88, "headYaw": 12, "lThighP": 78, "lThighY": 18, "lShinP": 82, "lShinY": 170, "lFootP": 0, "lFootY": 15, "lPlanted": true, "rThighP": -18, "rThighY": 22, "rShinP": 80, "rShinY": 175, "rFootP": 32, "rFootY": 18, "rPlanted": false, "rUarmP": 72, "rUarmY": 22, "rFarmP": -32, "rFarmY": 14, "lUarmP": 68, "lUarmY": 14, "lFarmP": -44, "lFarmY": 8, "scabP": 20, "scabLocalY": -168, "sashP": -6, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "active_peak", "durationMs": 85, "hitstopMs": 55, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 224, "y": 446 }, "pose": { "rootX": 224, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 12, "spineTwist": 12, "torsoPitch": -81, "torsoLeanYaw": 176, "headPitch": -88, "headYaw": 6, "lThighP": 80, "lThighY": 12, "lShinP": 82, "lShinY": 172, "lFootP": 0, "lFootY": 12, "lPlanted": true, "rThighP": 0, "rThighY": 6, "rShinP": 1, "rShinY": 6, "rFootP": -84, "rFootY": 6, "rPlanted": false, "rUarmP": 78, "rUarmY": 165, "rFarmP": -24, "rFarmY": 18, "rHand": "blade", "lUarmP": 66, "lUarmY": 22, "lFarmP": -46, "lFarmY": 12, "scabP": 12, "scabLocalY": -165, "sashP": -12, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -10, "alpha": 0.14 }], "smear": { "type": "thrust3d", "pitch": -2, "yaw": 6, "length": 208, "width": 34, "intensity": 0.95 } },
+        { "index": 2, "phase": "recovery", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 220, "y": 446 }, "pose": { "rootX": 220, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 14, "spineTwist": 0, "torsoPitch": -88, "torsoLeanYaw": 0, "headPitch": -88, "headYaw": 6, "lThighP": 79, "lThighY": 10, "lShinP": 83, "lShinY": 172, "lFootP": 0, "lFootY": 10, "lPlanted": true, "rThighP": 22, "rThighY": 14, "rShinP": 82, "rShinY": 170, "rFootP": 24, "rFootY": 12, "rPlanted": false, "rUarmP": 68, "rUarmY": 18, "rFarmP": -34, "rFarmY": 12, "lUarmP": 70, "lUarmY": -14, "lFarmP": -38, "lFarmY": 6, "scabP": 18, "scabLocalY": -170, "sashP": -5, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 118, "rOut": 182, "pitchStart": -4, "yawStart": 6, "pitchEnd": 28, "yawEnd": 14, "intensity": 0.40 } }
+      ]
+    },
+    {
+      "id": "kick_02_light_stature_sweep",
+      "name": "Light Kick 2 — Recomposed High-Crush Low Stature Whip",
+      "filename": "kick_02_light_stature_sweep.png",
+      "weight": "light",
+      "input": "↓ + Kick (Crouch)",
+      "frameCount": 4,
+      "sheetSize": { "w": 2048, "h": 512 },
+      "tekkenData": { "hitLevel": "Low", "startupF": 18, "activeF": 3, "recoveryF": 19, "properties": ["High-Crush Crouch", "Foreground-Z Sweep", "Micro-Stop 55ms"] },
+      "inspiration": "Recomposed Tekken 8 Jin db+4 Stature / Hwoarang d+3,4 Low Whip",
+      "frames": [
+        { "index": 0, "phase": "startup_crush", "durationMs": 60, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 218, "y": 446 }, "pose": { "rootX": 218, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": -48, "spineTwist": -20, "torsoPitch": -64, "torsoLeanYaw": -18, "headPitch": -78, "headYaw": -16, "lThighP": 44, "lThighY": -10, "lShinP": 72, "lShinY": 168, "lFootP": 0, "lFootY": -10, "lPlanted": true, "rThighP": 36, "rThighY": -38, "rShinP": 78, "rShinY": -155, "rFootP": 44, "rFootY": -38, "rPlanted": false, "rUarmP": 78, "rUarmY": -28, "rFarmP": -28, "rFarmY": -20, "lUarmP": 64, "lUarmY": -145, "lFarmP": 16, "lFarmY": -120, "scabP": 22, "scabLocalY": -164, "sashP": 6, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "active_whip_z", "durationMs": 75, "hitstopMs": 55, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 224, "y": 446 }, "pose": { "rootX": 224, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 42, "spineTwist": -24, "torsoPitch": -58, "torsoLeanYaw": -156, "headPitch": -82, "headYaw": 14, "lThighP": 46, "lThighY": -12, "lShinP": 70, "lShinY": 170, "lFootP": 18, "lFootY": -8, "lPlanted": true, "ballPivot": true, "rThighP": 42, "rThighY": 44, "rShinP": 44, "rShinY": 42, "rFootP": 22, "rFootY": 42, "rPlanted": false, "rUarmP": 58, "rUarmY": 148, "rFarmP": -16, "rFarmY": 24, "rHand": "blade", "lUarmP": 68, "lUarmY": 22, "lFarmP": -36, "lFarmY": 16, "scabP": 16, "scabLocalY": -168, "sashP": -14, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -8, "alpha": 0.11 }, { "frame": 1, "dx": -4, "poseDelta": { "pelvisYaw": -24, "rThighY": -42, "rShinY": -40 }, "alpha": 0.20 }], "smear": { "type": "arc3d", "rIn": 96, "rOut": 188, "pitchStart": 48, "yawStart": -48, "pitchEnd": 34, "yawEnd": 52, "intensity": 0.96 } },
+        { "index": 2, "phase": "active_follow", "durationMs": 70, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 226, "y": 446 }, "pose": { "rootX": 226, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 52, "spineTwist": -18, "torsoPitch": -64, "torsoLeanYaw": -162, "headPitch": -84, "headYaw": 10, "lThighP": 52, "lThighY": -8, "lShinP": 74, "lShinY": 172, "lFootP": 14, "lFootY": -6, "lPlanted": true, "ballPivot": true, "rThighP": 38, "rThighY": 16, "rShinP": 42, "rShinY": 16, "rFootP": 18, "rFootY": 14, "rPlanted": false, "rUarmP": 64, "rUarmY": 152, "rFarmP": -18, "rFarmY": 20, "lUarmP": 70, "lUarmY": 18, "lFarmP": -34, "lFarmY": 14, "scabP": 16, "scabLocalY": -168, "sashP": -10, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -6, "alpha": 0.16 }], "smear": { "type": "arc3d", "rIn": 104, "rOut": 186, "pitchStart": 36, "yawStart": 52, "pitchEnd": 38, "yawEnd": 14, "intensity": 0.56 } },
+        { "index": 3, "phase": "recovery", "durationMs": 70, "hitstopMs": 0, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 222, "y": 446 }, "pose": { "rootX": 222, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 16, "spineTwist": -4, "torsoPitch": -86, "torsoLeanYaw": 0, "headPitch": -88, "headYaw": 6, "lThighP": 78, "lThighY": 8, "lShinP": 82, "lShinY": 172, "lFootP": 0, "lFootY": 8, "lPlanted": true, "rThighP": 50, "rThighY": 16, "rShinP": 84, "rShinY": 168, "rFootP": 18, "rFootY": 12, "rPlanted": false, "rUarmP": 70, "rUarmY": 22, "rFarmP": -32, "rFarmY": 14, "lUarmP": 68, "lUarmY": -14, "lFarmP": -36, "lFarmY": 8, "scabP": 20, "scabLocalY": -168, "sashP": -4, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 116, "rOut": 178, "pitchStart": 34, "yawStart": 16, "pitchEnd": 48, "yawEnd": 8, "intensity": 0.30 } }
+      ]
+    },
+    {
+      "id": "kick_03_light_flamingo_roundhouse",
+      "name": "Light-Mid Kick 3 — 3D Flamingo Whip Roundhouse",
+      "filename": "kick_03_light_flamingo_roundhouse.png",
+      "weight": "light",
+      "input": "→ + Heavy / Homing",
+      "frameCount": 4,
+      "sheetSize": { "w": 2048, "h": 512 },
+      "tekkenData": { "hitLevel": "High", "startupF": 12, "activeF": 3, "recoveryF": 17, "properties": ["Homing", "Ball-of-Foot Pivot", "Micro-Stop 60ms"] },
+      "inspiration": "Tekken 3/8 Hwoarang Flamingo 4 / Jin 4 Homing High Roundhouse",
+      "frames": [
+        { "index": 0, "phase": "startup", "durationMs": 65, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 216, "y": 446 }, "pose": { "rootX": 216, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 56, "spineTwist": -14, "torsoPitch": -86, "torsoLeanYaw": 14, "headPitch": -88, "headYaw": 22, "lThighP": 76, "lThighY": 24, "lShinP": 84, "lShinY": 165, "lFootP": 0, "lFootY": 22, "lPlanted": true, "rThighP": 10, "rThighY": 58, "rShinP": 62, "rShinY": -125, "rFootP": 48, "rFootY": 62, "rPlanted": false, "rUarmP": 58, "rUarmY": 42, "rFarmP": -36, "rFarmY": 28, "lUarmP": 62, "lUarmY": 12, "lFarmP": -40, "lFarmY": 8, "scabP": 24, "scabLocalY": -166, "sashP": 4, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "active_early", "durationMs": 60, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 220, "y": 446 }, "pose": { "rootX": 220, "rootZ": 0, "anchor": "l_foot", "airY": -2, "pelvisYaw": 22, "spineTwist": -18, "torsoPitch": -74, "torsoLeanYaw": -165, "headPitch": -86, "headYaw": 12, "lThighP": 76, "lThighY": 18, "lShinP": 82, "lShinY": 168, "lFootP": 14, "lFootY": 18, "lPlanted": false, "rThighP": -16, "rThighY": 52, "rShinP": 14, "rShinY": 46, "rFootP": 18, "rFootY": 48, "rPlanted": false, "rUarmP": 72, "rUarmY": 136, "rFarmP": -12, "rFarmY": 24, "rHand": "blade", "lUarmP": 56, "lUarmY": 16, "lFarmP": -38, "lFarmY": 12, "scabP": 16, "scabLocalY": -168, "sashP": -12, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 92, "rOut": 196, "pitchStart": 24, "yawStart": 78, "pitchEnd": -6, "yawEnd": 44, "intensity": 0.78 } },
+        { "index": 2, "phase": "active_peak", "durationMs": 90, "hitstopMs": 60, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 224, "y": 446 }, "pose": { "rootX": 224, "rootZ": 0, "anchor": "l_foot", "airY": -3, "pelvisYaw": -20, "spineTwist": -14, "torsoPitch": -62, "torsoLeanYaw": -170, "headPitch": -84, "headYaw": 4, "lThighP": 78, "lThighY": 10, "lShinP": 82, "lShinY": 170, "lFootP": 16, "lFootY": 12, "lPlanted": false, "rThighP": -36, "rThighY": 14, "rShinP": -35, "rShinY": 10, "rFootP": -22, "rFootY": 10, "rPlanted": false, "rUarmP": 64, "rUarmY": 148, "rFarmP": -12, "rFarmY": 26, "rHand": "blade", "lUarmP": 48, "lUarmY": 20, "lFarmP": -34, "lFarmY": 16, "scabP": 10, "scabLocalY": -168, "sashP": -18, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -8, "alpha": 0.18 }], "smear": { "type": "arc3d", "rIn": 88, "rOut": 204, "pitchStart": 16, "yawStart": 68, "pitchEnd": -36, "yawEnd": 10, "intensity": 0.95 } },
+        { "index": 3, "phase": "recovery", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 220, "y": 446 }, "pose": { "rootX": 220, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 10, "spineTwist": 0, "torsoPitch": -86, "torsoLeanYaw": 0, "headPitch": -88, "headYaw": 6, "lThighP": 78, "lThighY": 10, "lShinP": 84, "lShinY": 170, "lFootP": 0, "lFootY": 10, "lPlanted": true, "rThighP": 16, "rThighY": 18, "rShinP": 72, "rShinY": 165, "rFootP": 34, "rFootY": 14, "rPlanted": false, "rUarmP": 70, "rUarmY": 22, "rFarmP": -30, "rFarmY": 16, "lUarmP": 64, "lUarmY": -14, "lFarmP": -36, "lFarmY": 8, "scabP": 18, "scabLocalY": -170, "sashP": -4, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 120, "rOut": 192, "pitchStart": -35, "yawStart": 10, "pitchEnd": 18, "yawEnd": 24, "intensity": 0.40 } }
+      ]
+    },
+    {
+      "id": "kick_04_heavy_air_black_wing",
+      "name": "Heavy Kick 1 — Airborne Black Wing / Hunting Hawk",
+      "filename": "kick_04_heavy_air_black_wing.png",
+      "weight": "heavy",
+      "input": "↗ Jump + Heavy",
+      "frameCount": 4,
+      "sheetSize": { "w": 2048, "h": 512 },
+      "tekkenData": { "hitLevel": "Mid", "startupF": 22, "activeF": 4, "recoveryF": 20, "properties": ["Low-Crush Airborne", "Plus on Block", "Micro-Stop 85ms"] },
+      "inspiration": "Tekken 8 Jin ZEN.3+4 Black Wing Bolt / T3 Hwoarang Hunting Hawk",
+      "frames": [
+        { "index": 0, "phase": "startup", "durationMs": 85, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 214, "y": 446 }, "pose": { "rootX": 214, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 36, "spineTwist": -14, "torsoPitch": -70, "torsoLeanYaw": 10, "headPitch": -84, "headYaw": 16, "lThighP": 62, "lThighY": 18, "lShinP": 64, "lShinY": 165, "lFootP": 0, "lFootY": 14, "lPlanted": true, "rThighP": 52, "rThighY": 26, "rShinP": 66, "rShinY": 165, "rFootP": 0, "rFootY": 20, "rPlanted": true, "rUarmP": 60, "rUarmY": 150, "rFarmP": 35, "rFarmY": 155, "lUarmP": 52, "lUarmY": -150, "lFarmP": 28, "lFarmY": -160, "scabP": 26, "scabLocalY": -165, "sashP": 12, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "active_early", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 224, "y": 446 }, "pose": { "rootX": 224, "rootZ": 0, "anchor": "l_foot", "airY": -36, "pelvisYaw": -36, "spineTwist": -18, "torsoPitch": -82, "torsoLeanYaw": -165, "headPitch": -88, "headYaw": 14, "lThighP": 58, "lThighY": -32, "lShinP": 44, "lShinY": -152, "lFootP": 54, "lFootY": -50, "lPlanted": false, "rThighP": -26, "rThighY": 42, "rShinP": 78, "rShinY": 36, "rFootP": 28, "rFootY": 34, "rPlanted": false, "rUarmP": 42, "rUarmY": 42, "rFarmP": -35, "rFarmY": 28, "lUarmP": 44, "lUarmY": -155, "lFarmP": 65, "lFarmY": -42, "scabP": 10, "scabLocalY": -170, "sashP": -16, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -10, "dy": 8, "alpha": 0.12 }], "smear": { "type": "arc3d", "rIn": 95, "rOut": 192, "pitchStart": 58, "yawStart": 48, "pitchEnd": -12, "yawEnd": 38, "intensity": 0.76 } },
+        { "index": 2, "phase": "active_peak", "durationMs": 105, "hitstopMs": 85, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 234, "y": 446 }, "pose": { "rootX": 234, "rootZ": 0, "anchor": "l_foot", "airY": -46, "pelvisYaw": 28, "spineTwist": -24, "torsoPitch": -62, "torsoLeanYaw": -168, "headPitch": -86, "headYaw": 8, "lThighP": 46, "lThighY": -145, "lShinP": 78, "lShinY": 155, "lFootP": 68, "lFootY": 155, "lPlanted": false, "rThighP": -24, "rThighY": 18, "rShinP": -22, "rShinY": 12, "rFootP": -82, "rFootY": 12, "rPlanted": false, "rUarmP": 52, "rUarmY": 148, "rFarmP": -15, "rFarmY": 28, "rHand": "blade", "lUarmP": 52, "lUarmY": 22, "lFarmP": -32, "lFarmY": 16, "scabP": 4, "scabLocalY": -170, "sashP": -22, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -12, "dy": 4, "alpha": 0.18 }], "smear": { "type": "arc3d", "rIn": 84, "rOut": 212, "pitchStart": 32, "yawStart": 62, "pitchEnd": -24, "yawEnd": 10, "intensity": 0.98 } },
+        { "index": 3, "phase": "recovery", "durationMs": 110, "hitstopMs": 0, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 230, "y": 446 }, "pose": { "rootX": 230, "rootZ": 0, "anchor": "r_foot", "airY": 0, "pelvisYaw": 16, "spineTwist": 0, "torsoPitch": -74, "torsoLeanYaw": 0, "headPitch": -84, "headYaw": 6, "lThighP": 58, "lThighY": -166, "lShinP": 74, "lShinY": -170, "lFootP": 0, "lFootY": -10, "lPlanted": true, "rThighP": 54, "rThighY": 18, "rShinP": 88, "rShinY": 14, "rFootP": 0, "rFootY": 14, "rPlanted": true, "rUarmP": 72, "rUarmY": 22, "rFarmP": -28, "rFarmY": 16, "lUarmP": 56, "lUarmY": -158, "lFarmP": 22, "lFarmY": -18, "scabP": 28, "scabLocalY": -165, "sashP": 8, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 118, "rOut": 194, "pitchStart": -18, "yawStart": 12, "pitchEnd": 42, "yawEnd": 18, "intensity": 0.42 } }
+      ]
+    },
+    {
+      "id": "kick_05_heavy_backlash_360",
+      "name": "Heavy Kick 2 — 360° 3D Spinning Backlash Heel",
+      "filename": "kick_05_heavy_backlash_360.png",
+      "weight": "heavy",
+      "input": "←/Turn + Heavy",
+      "frameCount": 5,
+      "sheetSize": { "w": 2560, "h": 512 },
+      "tekkenData": { "hitLevel": "High", "startupF": 27, "activeF": 3, "recoveryF": 22, "properties": ["Power Crush", "Homing Launcher", "Micro-Stop 95ms"] },
+      "inspiration": "Tekken 3/8 Hwoarang Backlash (RFF 3~4) / Jin b+4 Spinning Hook Heel",
+      "frames": [
+        { "index": 0, "phase": "startup_turn", "durationMs": 80, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 222, "y": 446 }, "pose": { "rootX": 222, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": -48, "spineTwist": -26, "torsoPitch": -84, "torsoLeanYaw": -38, "headPitch": -88, "headYaw": -18, "lThighP": 76, "lThighY": -24, "lShinP": 78, "lShinY": 162, "lFootP": 0, "lFootY": -18, "lPlanted": true, "rThighP": 42, "rThighY": -52, "rShinP": 52, "rShinY": 132, "rFootP": 50, "rFootY": -42, "rPlanted": false, "rUarmP": 64, "rUarmY": -45, "rFarmP": -28, "rFarmY": -25, "lUarmP": 64, "lUarmY": -115, "lFarmP": 32, "lFarmY": -135, "scabP": 18, "scabLocalY": -165, "sashP": 12, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "spin_back", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 224, "y": 446 }, "pose": { "rootX": 224, "rootZ": 0, "anchor": "l_foot", "airY": -3, "pelvisYaw": -102, "spineTwist": -18, "torsoPitch": -74, "torsoLeanYaw": -100, "headPitch": -88, "headYaw": -115, "lThighP": 78, "lThighY": -92, "lShinP": 82, "lShinY": -92, "lFootP": 16, "lFootY": -92, "lPlanted": false, "rThighP": 14, "rThighY": -124, "rShinP": 74, "rShinY": 56, "rFootP": 55, "rFootY": -128, "rPlanted": false, "rUarmP": 65, "rUarmY": -125, "rFarmP": -20, "rFarmY": -35, "lUarmP": 68, "lUarmY": -145, "lFarmP": -22, "lFarmY": -45, "scabP": 12, "scabLocalY": -165, "sashP": 6, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -6, "alpha": 0.12 }], "smear": { "type": "arc3d", "rIn": 92, "rOut": 178, "pitchStart": 44, "yawStart": -58, "pitchEnd": 26, "yawEnd": -140, "intensity": 0.58 } },
+        { "index": 2, "phase": "active_foreground", "durationMs": 70, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 226, "y": 446 }, "pose": { "rootX": 226, "rootZ": 0, "anchor": "l_foot", "airY": -4, "pelvisYaw": -216, "spineTwist": -22, "torsoPitch": -72, "torsoLeanYaw": 145, "headPitch": -88, "headYaw": 22, "lThighP": 80, "lThighY": 170, "lShinP": 84, "lShinY": 174, "lFootP": 18, "lFootY": 170, "lPlanted": false, "rThighP": -14, "rThighY": 86, "rShinP": 12, "rShinY": 78, "rFootP": -55, "rFootY": 84, "rPlanted": false, "rUarmP": 64, "rUarmY": 145, "rFarmP": -16, "rFarmY": 24, "lUarmP": 58, "lUarmY": 42, "lFarmP": -24, "lFarmY": 22, "scabP": 8, "scabLocalY": -168, "sashP": -12, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -6, "alpha": 0.15 }], "smear": { "type": "arc3d", "rIn": 78, "rOut": 204, "pitchStart": 26, "yawStart": 165, "pitchEnd": -8, "yawEnd": 74, "intensity": 0.92 } },
+        { "index": 3, "phase": "active_peak", "durationMs": 95, "hitstopMs": 95, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 230, "y": 446 }, "pose": { "rootX": 230, "rootZ": 0, "anchor": "l_foot", "airY": -2, "pelvisYaw": -308, "spineTwist": -16, "torsoPitch": -58, "torsoLeanYaw": 168, "headPitch": -84, "headYaw": 12, "lThighP": 76, "lThighY": 78, "lShinP": 80, "lShinY": 78, "lFootP": 14, "lFootY": 78, "lPlanted": false, "rThighP": -28, "rThighY": 14, "rShinP": -26, "rShinY": 16, "rFootP": -108, "rFootY": 16, "rPlanted": false, "rUarmP": 56, "rUarmY": 140, "rFarmP": -18, "rFarmY": 24, "rHand": "blade", "lUarmP": 52, "lUarmY": 22, "lFarmP": -34, "lFarmY": 12, "scabP": 8, "scabLocalY": -168, "sashP": -20, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "alpha": 0.09 }, { "frame": 2, "dx": -4, "alpha": 0.18 }], "smear": { "type": "arc3d", "rIn": 76, "rOut": 216, "pitchStart": 8, "yawStart": 115, "pitchEnd": -28, "yawEnd": 12, "intensity": 1.0 } },
+        { "index": 4, "phase": "recovery", "durationMs": 95, "hitstopMs": 0, "rect": { "x": 2048, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 225, "y": 446 }, "pose": { "rootX": 225, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": -350, "spineTwist": 0, "torsoPitch": -88, "torsoLeanYaw": 0, "headPitch": -88, "headYaw": 8, "lThighP": 78, "lThighY": 12, "lShinP": 82, "lShinY": 168, "lFootP": 0, "lFootY": 12, "lPlanted": true, "rThighP": 54, "rThighY": 26, "rShinP": 84, "rShinY": 162, "rFootP": 14, "rFootY": 18, "rPlanted": false, "rUarmP": 68, "rUarmY": 22, "rFarmP": -32, "rFarmY": 14, "lUarmP": 70, "lUarmY": -14, "lFarmP": -36, "lFarmY": 8, "scabP": 18, "scabLocalY": -170, "sashP": -5, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 112, "rOut": 196, "pitchStart": -28, "yawStart": 14, "pitchEnd": 24, "yawEnd": 28, "intensity": 0.42 } }
+      ]
+    },
+    {
+      "id": "kick_06_heavy_axe_crescent",
+      "name": "Heavy Kick 3 — Inside-Out 3D Split Axe Slam",
+      "filename": "kick_06_heavy_axe_crescent.png",
+      "weight": "heavy",
+      "input": "→→ + Heavy",
+      "frameCount": 5,
+      "sheetSize": { "w": 2560, "h": 512 },
+      "tekkenData": { "hitLevel": "Mid", "startupF": 23, "activeF": 3, "recoveryF": 20, "properties": ["Plus on Block", "Guard Break", "Micro-Stop 95ms"] },
+      "inspiration": "Tekken 3/8 Jin Split Axe Kick (f,f+3) / Hwoarang Axe Drop",
+      "frames": [
+        { "index": 0, "phase": "startup", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 220, "y": 446 }, "pose": { "rootX": 220, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 44, "spineTwist": -10, "torsoPitch": -84, "torsoLeanYaw": 10, "headPitch": -86, "headYaw": 16, "lThighP": 76, "lThighY": 18, "lShinP": 82, "lShinY": 164, "lFootP": 0, "lFootY": 16, "lPlanted": true, "rThighP": -18, "rThighY": 44, "rShinP": 88, "rShinY": 142, "rFootP": 32, "rFootY": 45, "rPlanted": false, "rUarmP": 58, "rUarmY": 34, "rFarmP": -32, "rFarmY": 24, "lUarmP": 64, "lUarmY": 14, "lFarmP": -38, "lFarmY": 8, "scabP": 24, "scabLocalY": -165, "sashP": 4, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "active_rise", "durationMs": 65, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 224, "y": 446 }, "pose": { "rootX": 224, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 28, "spineTwist": -8, "torsoPitch": -82, "torsoLeanYaw": 172, "headPitch": -88, "headYaw": 10, "lThighP": 78, "lThighY": 14, "lShinP": 82, "lShinY": 168, "lFootP": 0, "lFootY": 12, "lPlanted": true, "rThighP": -42, "rThighY": 48, "rShinP": -38, "rShinY": 44, "rFootP": 6, "rFootY": 44, "rPlanted": false, "rUarmP": 72, "rUarmY": 138, "rFarmP": -12, "rFarmY": 22, "lUarmP": 54, "lUarmY": 18, "lFarmP": -36, "lFarmY": 12, "scabP": 18, "scabLocalY": -168, "sashP": -8, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 100, "rOut": 200, "pitchStart": 8, "yawStart": 62, "pitchEnd": -42, "yawEnd": 44, "intensity": 0.74 } },
+        { "index": 2, "phase": "active_apex", "durationMs": 70, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 228, "y": 446 }, "pose": { "rootX": 228, "rootZ": 0, "anchor": "l_foot", "airY": -4, "pelvisYaw": 12, "spineTwist": -6, "torsoPitch": -72, "torsoLeanYaw": 180, "headPitch": -86, "headYaw": 6, "lThighP": 80, "lThighY": 10, "lShinP": 84, "lShinY": 170, "lFootP": 14, "lFootY": 10, "lPlanted": false, "rThighP": -72, "rThighY": 12, "rShinP": -70, "rShinY": 10, "rFootP": 10, "rFootY": 10, "rPlanted": false, "rUarmP": 58, "rUarmY": 148, "rFarmP": -12, "rFarmY": 22, "lUarmP": 52, "lUarmY": 18, "lFarmP": -30, "lFarmY": 12, "scabP": 14, "scabLocalY": -170, "sashP": -12, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -4, "alpha": 0.14 }], "smear": { "type": "arc3d", "rIn": 104, "rOut": 196, "pitchStart": -38, "yawStart": 44, "pitchEnd": -74, "yawEnd": 10, "intensity": 0.82 } },
+        { "index": 3, "phase": "active_slam", "durationMs": 100, "hitstopMs": 95, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 228, "y": 446 }, "pose": { "rootX": 228, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": -22, "spineTwist": 12, "torsoPitch": -74, "torsoLeanYaw": -12, "headPitch": -84, "headYaw": 4, "lThighP": 66, "lThighY": -8, "lShinP": 72, "lShinY": 172, "lFootP": 0, "lFootY": -8, "lPlanted": true, "rThighP": 14, "rThighY": 10, "rShinP": 22, "rShinY": 10, "rFootP": -68, "rFootY": 10, "rPlanted": false, "rUarmP": 78, "rUarmY": -145, "rFarmP": -14, "rFarmY": 22, "rHand": "blade", "lUarmP": 56, "lUarmY": 22, "lFarmP": -42, "lFarmY": 12, "scabP": 30, "scabLocalY": -166, "sashP": -18, "sashLocalY": -175 }, "ghosts": [{ "frame": 2, "alpha": 0.17 }], "smear": { "type": "arc3d", "rIn": 78, "rOut": 218, "pitchStart": -76, "yawStart": 12, "pitchEnd": 20, "yawEnd": 10, "intensity": 1.0 } },
+        { "index": 4, "phase": "recovery", "durationMs": 110, "hitstopMs": 0, "rect": { "x": 2048, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 220, "y": 446 }, "pose": { "rootX": 220, "rootZ": 0, "anchor": "r_foot", "airY": 0, "pelvisYaw": -10, "spineTwist": 0, "torsoPitch": -72, "torsoLeanYaw": 0, "headPitch": -82, "headYaw": 4, "lThighP": 58, "lThighY": -168, "lShinP": 73, "lShinY": 170, "lFootP": 0, "lFootY": -10, "lPlanted": true, "rThighP": 54, "rThighY": 14, "rShinP": 88, "rShinY": 12, "rFootP": 0, "rFootY": 12, "rPlanted": true, "rUarmP": 72, "rUarmY": 18, "rFarmP": -24, "rFarmY": 12, "lUarmP": 54, "lUarmY": -160, "lFarmP": 24, "lFarmY": -14, "scabP": 32, "scabLocalY": -166, "sashP": -6, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 118, "rOut": 198, "pitchStart": -14, "yawStart": 10, "pitchEnd": 50, "yawEnd": 12, "intensity": 0.42 } }
+      ]
+    },
+    {
+      "id": "kick_07_pos_up_flash_kick",
+      "name": "Position Kick 7 — Up-Arrow 3D Somersault Flash Kick",
+      "filename": "kick_07_pos_up_flash_kick.png",
+      "weight": "heavy",
+      "input": "↑ + Kick (Anti-Air)",
+      "frameCount": 5,
+      "sheetSize": { "w": 2560, "h": 512 },
+      "tekkenData": { "hitLevel": "High", "startupF": 11, "activeF": 4, "recoveryF": 24, "properties": ["Anti-Air Invuln", "Inverted Launcher", "Micro-Stop 85ms"] },
+      "inspiration": "Anime Backflip Flash Kick / Guile Somersault / Tekken Raven Up-Kick",
+      "frames": [
+        { "index": 0, "phase": "startup_crouch", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 218, "y": 446 }, "pose": { "rootX": 218, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 24, "spineTwist": -8, "torsoPitch": -56, "torsoLeanYaw": 8, "headPitch": -78, "headYaw": 10, "lThighP": 42, "lThighY": 14, "lShinP": 74, "lShinY": 170, "lFootP": 0, "lFootY": 12, "lPlanted": true, "rThighP": 46, "rThighY": 22, "rShinP": 76, "rShinY": 170, "rFootP": 0, "rFootY": 16, "rPlanted": true, "rUarmP": 64, "rUarmY": 152, "rFarmP": 28, "rFarmY": 155, "lUarmP": 58, "lUarmY": -155, "lFarmP": 26, "lFarmY": -162, "scabP": 24, "scabLocalY": -165, "sashP": 12, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "launch_invert", "durationMs": 60, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 226, "y": 446 }, "pose": { "rootX": 226, "rootZ": 0, "anchor": "pelvis", "airY": -28, "pelvisYaw": 14, "spineTwist": -10, "torsoPitch": -132, "torsoLeanYaw": 10, "headPitch": -124, "headYaw": 8, "lThighP": 18, "lThighY": -18, "lShinP": 82, "lShinY": 166, "lFootP": 54, "lFootY": -12, "lPlanted": false, "rThighP": -52, "rThighY": 14, "rShinP": -12, "rShinY": 14, "rFootP": -28, "rFootY": 14, "rPlanted": false, "rUarmP": -32, "rUarmY": 145, "rFarmP": 24, "rFarmY": 140, "lUarmP": -24, "lUarmY": -145, "lFarmP": 18, "lFarmY": -140, "scabP": 40, "scabLocalY": -165, "sashP": 32, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dy": 10, "alpha": 0.13 }], "smear": { "type": "arc3d", "rIn": 82, "rOut": 182, "pitchStart": 12, "yawStart": 16, "pitchEnd": -66, "yawEnd": 10, "intensity": 0.82 } },
+        { "index": 2, "phase": "active_apex", "durationMs": 95, "hitstopMs": 85, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 242, "y": 446 }, "pose": { "rootX": 242, "rootZ": 0, "anchor": "pelvis", "airY": -32, "pelvisYaw": -24, "spineTwist": -16, "torsoPitch": 158, "torsoLeanYaw": 10, "headPitch": 148, "headYaw": 8, "lThighP": 12, "lThighY": -16, "lShinP": 78, "lShinY": 168, "lFootP": 48, "lFootY": -10, "lPlanted": false, "rThighP": -76, "rThighY": 12, "rShinP": -74, "rShinY": 10, "rFootP": -108, "rFootY": 10, "rPlanted": false, "rUarmP": 42, "rUarmY": 152, "rFarmP": -42, "rFarmY": 160, "rHand": "blade", "lUarmP": 44, "lUarmY": -152, "lFarmP": -38, "lFarmY": -160, "scabP": 62, "scabLocalY": -165, "sashP": 58, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "alpha": 0.08 }, { "frame": 1, "dx": -8, "dy": 6, "alpha": 0.19 }], "smear": { "type": "arc3d", "rIn": 78, "rOut": 184, "pitchStart": -18, "yawStart": 14, "pitchEnd": -108, "yawEnd": 10, "intensity": 0.98 } },
+        { "index": 3, "phase": "descend_tuck", "durationMs": 70, "hitstopMs": 0, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 234, "y": 446 }, "pose": { "rootX": 234, "rootZ": 0, "anchor": "pelvis", "airY": -24, "pelvisYaw": 10, "spineTwist": 0, "torsoPitch": -72, "torsoLeanYaw": 0, "headPitch": -84, "headYaw": 6, "lThighP": 28, "lThighY": -10, "lShinP": 86, "lShinY": 170, "lFootP": 36, "lFootY": -8, "lPlanted": false, "rThighP": -18, "rThighY": 10, "rShinP": 82, "rShinY": 168, "rFootP": 42, "rFootY": 10, "rPlanted": false, "rUarmP": 64, "rUarmY": 24, "rFarmP": -32, "rFarmY": 16, "lUarmP": 62, "lUarmY": -16, "lFarmP": -36, "lFarmY": 8, "scabP": 26, "scabLocalY": -168, "sashP": 14, "sashLocalY": -175 }, "smear": { "type": "arc3d", "rIn": 110, "rOut": 176, "pitchStart": -104, "yawStart": 8, "pitchEnd": -148, "yawEnd": 12, "intensity": 0.36 } },
+        { "index": 4, "phase": "land_recover", "durationMs": 80, "hitstopMs": 0, "rect": { "x": 2048, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 226, "y": 446 }, "pose": { "rootX": 226, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 14, "spineTwist": 0, "torsoPitch": -78, "torsoLeanYaw": 0, "headPitch": -86, "headYaw": 6, "lThighP": 66, "lThighY": 10, "lShinP": 78, "lShinY": 170, "lFootP": 0, "lFootY": 10, "lPlanted": true, "rThighP": 54, "rThighY": 16, "rShinP": 82, "rShinY": 168, "rFootP": 14, "rFootY": 14, "rPlanted": false, "rUarmP": 70, "rUarmY": 22, "rFarmP": -30, "rFarmY": 14, "lUarmP": 66, "lUarmY": -14, "lFarmP": -36, "lFarmY": 8, "scabP": 22, "scabLocalY": -168, "sashP": -4, "sashLocalY": -175 }, "smear": null }
+      ]
+    },
+    {
+      "id": "kick_08_pos_back_counter_thrust",
+      "name": "Position Kick 8 — Back-Step Evasive Counter Side-Kick",
+      "filename": "kick_08_pos_back_counter_thrust.png",
+      "weight": "light",
+      "input": "← + Kick (Retreat)",
+      "frameCount": 4,
+      "sheetSize": { "w": 2048, "h": 512 },
+      "tekkenData": { "hitLevel": "Mid", "startupF": 14, "activeF": 3, "recoveryF": 18, "properties": ["Step-Back Evade", "Wall Pushback", "Micro-Stop 70ms"] },
+      "inspiration": "Tekken Lee / Law Back-Step Piercing Side Kick",
+      "frames": [
+        { "index": 0, "phase": "evade_coil", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 194, "y": 446 }, "pose": { "rootX": 194, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": -48, "spineTwist": -12, "torsoPitch": -68, "torsoLeanYaw": 168, "headPitch": -86, "headYaw": 14, "lThighP": 68, "lThighY": -18, "lShinP": 82, "lShinY": 166, "lFootP": 0, "lFootY": -16, "lPlanted": true, "rThighP": -28, "rThighY": 38, "rShinP": 74, "rShinY": 148, "rFootP": 28, "rFootY": 24, "rPlanted": false, "rUarmP": 74, "rUarmY": 152, "rFarmP": -28, "rFarmY": 20, "lUarmP": 68, "lUarmY": 22, "lFarmP": -42, "lFarmY": 14, "scabP": 24, "scabLocalY": -165, "sashP": -6, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "active_pierce", "durationMs": 85, "hitstopMs": 70, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 198, "y": 446 }, "pose": { "rootX": 198, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": -68, "spineTwist": 10, "torsoPitch": -48, "torsoLeanYaw": 174, "headPitch": -84, "headYaw": 12, "lThighP": 64, "lThighY": -24, "lShinP": 80, "lShinY": 162, "lFootP": 0, "lFootY": -22, "lPlanted": true, "ballPivot": true, "rThighP": -6, "rThighY": 6, "rShinP": -4, "rShinY": 6, "rFootP": -76, "rFootY": 85, "rPlanted": false, "rUarmP": 68, "rUarmY": 158, "rFarmP": -24, "rFarmY": 22, "rHand": "blade", "lUarmP": 62, "lUarmY": 18, "lFarmP": -44, "lFarmY": 12, "scabP": 16, "scabLocalY": -168, "sashP": -16, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": 8, "alpha": 0.14 }], "smear": { "type": "thrust3d", "pitch": -4, "yaw": 6, "length": 216, "width": 38, "intensity": 0.98 } },
+        { "index": 2, "phase": "retract_hold", "durationMs": 65, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 204, "y": 446 }, "pose": { "rootX": 204, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": -42, "spineTwist": 4, "torsoPitch": -66, "torsoLeanYaw": 172, "headPitch": -86, "headYaw": 10, "lThighP": 72, "lThighY": -14, "lShinP": 82, "lShinY": 168, "lFootP": 0, "lFootY": -12, "lPlanted": true, "rThighP": 4, "rThighY": 12, "rShinP": 54, "rShinY": 158, "rFootP": 24, "rFootY": 16, "rPlanted": false, "rUarmP": 70, "rUarmY": 148, "rFarmP": -28, "rFarmY": 18, "lUarmP": 66, "lUarmY": 14, "lFarmP": -40, "lFarmY": 10, "scabP": 20, "scabLocalY": -168, "sashP": -8, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -6, "alpha": 0.13 }], "smear": { "type": "thrust3d", "pitch": -2, "yaw": 8, "length": 165, "width": 22, "intensity": 0.42 } },
+        { "index": 3, "phase": "recovery", "durationMs": 70, "hitstopMs": 0, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 214, "y": 446 }, "pose": { "rootX": 214, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 12, "spineTwist": 0, "torsoPitch": -86, "torsoLeanYaw": 0, "headPitch": -88, "headYaw": 6, "lThighP": 78, "lThighY": 10, "lShinP": 82, "lShinY": 172, "lFootP": 0, "lFootY": 10, "lPlanted": true, "rThighP": 48, "rThighY": 16, "rShinP": 84, "rShinY": 168, "rFootP": 16, "rFootY": 12, "rPlanted": false, "rUarmP": 70, "rUarmY": 22, "rFarmP": -32, "rFarmY": 14, "lUarmP": 68, "lUarmY": -14, "lFarmP": -36, "lFarmY": 8, "scabP": 20, "scabLocalY": -168, "sashP": -4, "sashLocalY": -175 }, "smear": null }
+      ]
+    },
+    {
+      "id": "kick_09_air_neutral_meteor_heel",
+      "name": "Air Kick 9 — Single-Jump Falling Meteor Heel Stomp",
+      "filename": "kick_09_air_neutral_meteor_heel.png",
+      "weight": "heavy",
+      "input": "Jump + Kick (Air)",
+      "frameCount": 4,
+      "sheetSize": { "w": 2048, "h": 512 },
+      "tekkenData": { "hitLevel": "Overhead", "startupF": 14, "activeF": 5, "recoveryF": 16, "properties": ["Air Cross-Up", "Ground Bounce", "Micro-Stop 90ms"] },
+      "inspiration": "Sanji Concassé / Tekken Devil Jin Air Meteor Drop",
+      "frames": [
+        { "index": 0, "phase": "air_coil", "durationMs": 60, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 222, "y": 446 }, "pose": { "rootX": 222, "rootZ": 0, "anchor": "pelvis", "airY": -46, "pelvisYaw": 34, "spineTwist": -14, "torsoPitch": -58, "torsoLeanYaw": 12, "headPitch": -72, "headYaw": 14, "lThighP": 44, "lThighY": -28, "lShinP": 78, "lShinY": 162, "lFootP": 38, "lFootY": -18, "lPlanted": false, "rThighP": -44, "rThighY": 24, "rShinP": 62, "rShinY": 158, "rFootP": 28, "rFootY": 20, "rPlanted": false, "rUarmP": 12, "rUarmY": 44, "rFarmP": -32, "rFarmY": 24, "rHand": "claw", "lUarmP": 14, "lUarmY": -142, "lFarmP": -28, "lFarmY": -148, "lHand": "claw", "scabP": 24, "scabLocalY": -166, "sashP": -12, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "dive_drop", "durationMs": 65, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 232, "y": 446 }, "pose": { "rootX": 232, "rootZ": 0, "anchor": "pelvis", "airY": -34, "pelvisYaw": 14, "spineTwist": 8, "torsoPitch": -64, "torsoLeanYaw": -165, "headPitch": -76, "headYaw": 8, "lThighP": 44, "lThighY": -145, "lShinP": 76, "lShinY": 162, "lFootP": 46, "lFootY": -140, "lPlanted": false, "rThighP": 26, "rThighY": 16, "rShinP": 30, "rShinY": 14, "rFootP": -48, "rFootY": 14, "rPlanted": false, "rUarmP": 14, "rUarmY": 148, "rFarmP": -28, "rFarmY": 32, "rHand": "blade", "lUarmP": 18, "lUarmY": 24, "lFarmP": -36, "lFarmY": 18, "scabP": 14, "scabLocalY": -168, "sashP": -22, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -8, "dy": -14, "alpha": 0.14 }], "smear": { "type": "arc3d", "rIn": 84, "rOut": 200, "pitchStart": -38, "yawStart": 24, "pitchEnd": 34, "yawEnd": 14, "intensity": 0.90 } },
+        { "index": 2, "phase": "impact_flare", "durationMs": 100, "hitstopMs": 90, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 238, "y": 446 }, "pose": { "rootX": 238, "rootZ": 0, "anchor": "pelvis", "airY": -18, "pelvisYaw": -12, "spineTwist": 12, "torsoPitch": -70, "torsoLeanYaw": -168, "headPitch": -74, "headYaw": 6, "lThighP": 38, "lThighY": -152, "lShinP": 78, "lShinY": 160, "lFootP": 52, "lFootY": -145, "lPlanted": false, "rThighP": 44, "rThighY": 10, "rShinP": 46, "rShinY": 10, "rFootP": -42, "rFootY": 10, "rPlanted": false, "rUarmP": 22, "rUarmY": -145, "rFarmP": -24, "rFarmY": -28, "rHand": "blade", "lUarmP": 28, "lUarmY": 22, "lFarmP": -34, "lFarmY": 16, "scabP": 12, "scabLocalY": -168, "sashP": -26, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -14, "dy": -24, "alpha": 0.09 }, { "frame": 1, "dx": -6, "dy": -12, "alpha": 0.19 }], "smear": { "type": "arc3d", "rIn": 78, "rOut": 206, "pitchStart": -8, "yawStart": 16, "pitchEnd": 48, "yawEnd": 10, "intensity": 1.0 } },
+        { "index": 3, "phase": "air_bounce", "durationMs": 80, "hitstopMs": 0, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 232, "y": 446 }, "pose": { "rootX": 232, "rootZ": 0, "anchor": "pelvis", "airY": -28, "pelvisYaw": 10, "spineTwist": 0, "torsoPitch": -74, "torsoLeanYaw": 0, "headPitch": -82, "headYaw": 6, "lThighP": 46, "lThighY": -18, "lShinP": 84, "lShinY": 166, "lFootP": 38, "lFootY": -12, "lPlanted": false, "rThighP": 28, "rThighY": 16, "rShinP": 82, "rShinY": 168, "rFootP": 32, "rFootY": 14, "rPlanted": false, "rUarmP": 64, "rUarmY": 22, "rFarmP": -32, "rFarmY": 14, "lUarmP": 62, "lUarmY": -16, "lFarmP": -36, "lFarmY": 8, "scabP": 20, "scabLocalY": -168, "sashP": -12, "sashLocalY": -175 }, "smear": null }
+      ]
+    },
+    {
+      "id": "kick_10_double_jump_tornado_540",
+      "name": "Double-Jump 10 — 540° Airborne Tornado Hurricane Kick",
+      "filename": "kick_10_double_jump_tornado_540.png",
+      "weight": "heavy",
+      "input": "Double Jump + Kick",
+      "frameCount": 6,
+      "sheetSize": { "w": 3072, "h": 512 },
+      "tekkenData": { "hitLevel": "High/Mid", "startupF": 15, "activeF": 6, "recoveryF": 18, "properties": ["540° Corkscrew Z-Spin", "Air Reset", "Micro-Stop 95ms"] },
+      "inspiration": "Tekken Hwoarang Sky Rocket Spin / Street Fighter Aerial Tatsumaki",
+      "frames": [
+        { "index": 0, "phase": "air_windup", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 218, "y": 446 }, "pose": { "rootX": 218, "rootZ": 0, "anchor": "pelvis", "airY": -38, "pelvisYaw": -58, "spineTwist": -24, "torsoPitch": -72, "torsoLeanYaw": -32, "headPitch": -82, "headYaw": -18, "lThighP": 48, "lThighY": -28, "lShinP": 78, "lShinY": 158, "lFootP": 44, "lFootY": -24, "lPlanted": false, "rThighP": 34, "rThighY": -56, "rShinP": 64, "rShinY": 135, "rFootP": 46, "rFootY": -44, "rPlanted": false, "rUarmP": 62, "rUarmY": -44, "rFarmP": -28, "rFarmY": -24, "lUarmP": 62, "lUarmY": -118, "lFarmP": 28, "lFarmY": -138, "scabP": 24, "scabLocalY": -165, "sashP": 10, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "spin_away_z", "durationMs": 60, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 224, "y": 446 }, "pose": { "rootX": 224, "rootZ": 0, "anchor": "pelvis", "airY": -46, "pelvisYaw": -138, "spineTwist": -22, "torsoPitch": -64, "torsoLeanYaw": -125, "headPitch": -82, "headYaw": -135, "lThighP": 52, "lThighY": -125, "lShinP": 76, "lShinY": -120, "lFootP": 48, "lFootY": -122, "lPlanted": false, "rThighP": 8, "rThighY": -135, "rShinP": 52, "rShinY": 55, "rFootP": 44, "rFootY": -132, "rPlanted": false, "rUarmP": 58, "rUarmY": -128, "rFarmP": -18, "rFarmY": -36, "lUarmP": 62, "lUarmY": -148, "lFarmP": -20, "lFarmY": -46, "scabP": 16, "scabLocalY": -166, "sashP": 4, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -6, "alpha": 0.13 }], "smear": { "type": "arc3d", "rIn": 86, "rOut": 176, "pitchStart": 38, "yawStart": -62, "pitchEnd": 14, "yawEnd": -148, "intensity": 0.62 } },
+        { "index": 2, "phase": "whip_foreground_z", "durationMs": 60, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 230, "y": 446 }, "pose": { "rootX": 230, "rootZ": 0, "anchor": "pelvis", "airY": -48, "pelvisYaw": -248, "spineTwist": -22, "torsoPitch": -58, "torsoLeanYaw": 145, "headPitch": -82, "headYaw": 22, "lThighP": 54, "lThighY": 162, "lShinP": 78, "lShinY": 166, "lFootP": 44, "lFootY": 160, "lPlanted": false, "rThighP": -10, "rThighY": 82, "rShinP": -4, "rShinY": 78, "rFootP": -48, "rFootY": 82, "rPlanted": false, "rUarmP": 58, "rUarmY": 148, "rFarmP": -14, "rFarmY": 24, "lUarmP": 54, "lUarmY": 38, "lFarmP": -24, "lFarmY": 22, "scabP": 12, "scabLocalY": -168, "sashP": -14, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -6, "alpha": 0.16 }], "smear": { "type": "arc3d", "rIn": 78, "rOut": 198, "pitchStart": 16, "yawStart": 158, "pitchEnd": -14, "yawEnd": 70, "intensity": 0.92 } },
+        { "index": 3, "phase": "apex_tornado", "durationMs": 95, "hitstopMs": 95, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 236, "y": 446 }, "pose": { "rootX": 236, "rootZ": 0, "anchor": "pelvis", "airY": -42, "pelvisYaw": -330, "spineTwist": -18, "torsoPitch": -52, "torsoLeanYaw": 168, "headPitch": -82, "headYaw": 12, "lThighP": 56, "lThighY": 78, "lShinP": 76, "lShinY": 78, "lFootP": 42, "lFootY": 78, "lPlanted": false, "rThighP": -22, "rThighY": 10, "rShinP": -18, "rShinY": 10, "rFootP": -88, "rFootY": 10, "rPlanted": false, "rUarmP": 52, "rUarmY": 144, "rFarmP": -16, "rFarmY": 24, "rHand": "blade", "lUarmP": 48, "lUarmY": 20, "lFarmP": -32, "lFarmY": 12, "scabP": 12, "scabLocalY": -168, "sashP": -20, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -10, "alpha": 0.09 }, { "frame": 2, "dx": -6, "alpha": 0.19 }], "smear": { "type": "arc3d", "rIn": 74, "rOut": 208, "pitchStart": 4, "yawStart": 96, "pitchEnd": -24, "yawEnd": 8, "intensity": 1.0 } },
+        { "index": 4, "phase": "follow_spin", "durationMs": 70, "hitstopMs": 0, "rect": { "x": 2048, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 230, "y": 446 }, "pose": { "rootX": 230, "rootZ": 0, "anchor": "pelvis", "airY": -34, "pelvisYaw": -390, "spineTwist": -10, "torsoPitch": -66, "torsoLeanYaw": 172, "headPitch": -84, "headYaw": 10, "lThighP": 52, "lThighY": 14, "lShinP": 78, "lShinY": 168, "lFootP": 38, "lFootY": 12, "lPlanted": false, "rThighP": 16, "rThighY": -28, "rShinP": 54, "rShinY": -145, "rFootP": 40, "rFootY": -22, "rPlanted": false, "rUarmP": 62, "rUarmY": 135, "rFarmP": -20, "rFarmY": 22, "lUarmP": 58, "lUarmY": -18, "lFarmP": -34, "lFarmY": 10, "scabP": 18, "scabLocalY": -170, "sashP": -12, "sashLocalY": -175 }, "ghosts": [{ "frame": 3, "dx": -4, "alpha": 0.14 }], "smear": { "type": "arc3d", "rIn": 104, "rOut": 188, "pitchStart": -22, "yawStart": 10, "pitchEnd": 18, "yawEnd": -44, "intensity": 0.48 } },
+        { "index": 5, "phase": "air_recover", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 2560, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 226, "y": 446 }, "pose": { "rootX": 226, "rootZ": 0, "anchor": "pelvis", "airY": -26, "pelvisYaw": -352, "spineTwist": 0, "torsoPitch": -76, "torsoLeanYaw": 0, "headPitch": -86, "headYaw": 6, "lThighP": 56, "lThighY": 12, "lShinP": 82, "lShinY": 168, "lFootP": 32, "lFootY": 10, "lPlanted": false, "rThighP": 38, "rThighY": 20, "rShinP": 82, "rShinY": 166, "rFootP": 30, "rFootY": 16, "rPlanted": false, "rUarmP": 68, "rUarmY": 22, "rFarmP": -32, "rFarmY": 14, "lUarmP": 68, "lUarmY": -14, "lFarmP": -36, "lFarmY": 8, "scabP": 20, "scabLocalY": -170, "sashP": -6, "sashLocalY": -175 }, "smear": null }
+      ]
+    },
+    {
+      "id": "kick_11_double_jump_up_scissor",
+      "name": "Double-Jump 11 — Rising Bicycle Scissor Kicks (2-Hit Climb)",
+      "filename": "kick_11_double_jump_up_scissor.png",
+      "weight": "light",
+      "input": "Double Jump + ↑ + Kick",
+      "frameCount": 5,
+      "sheetSize": { "w": 2560, "h": 512 },
+      "tekkenData": { "hitLevel": "Mid/High", "startupF": 11, "activeF": 5, "recoveryF": 17, "properties": ["2-Hit Air Climb", "Left→Right Switch", "Micro-Stop 90ms"] },
+      "inspiration": "Anime Air Combo Double-Kick Extension / Rock Lee Rising Scissor",
+      "frames": [
+        { "index": 0, "phase": "air_chamber_l", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 220, "y": 446 }, "pose": { "rootX": 220, "rootZ": 0, "anchor": "pelvis", "airY": -28, "pelvisYaw": 22, "spineTwist": -8, "torsoPitch": -68, "torsoLeanYaw": 6, "headPitch": -82, "headYaw": 10, "lThighP": -28, "lThighY": -10, "lShinP": 64, "lShinY": 164, "lFootP": 42, "lFootY": -8, "lPlanted": false, "rThighP": 48, "rThighY": 20, "rShinP": 78, "rShinY": 168, "rFootP": 44, "rFootY": 16, "rPlanted": false, "rUarmP": 64, "rUarmY": 28, "rFarmP": -32, "rFarmY": 18, "lUarmP": 58, "lUarmY": -145, "lFarmP": 22, "lFarmY": -155, "scabP": 24, "scabLocalY": -166, "sashP": 4, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "hit1_left_climb", "durationMs": 65, "hitstopMs": 40, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 226, "y": 446 }, "pose": { "rootX": 226, "rootZ": 0, "anchor": "pelvis", "airY": -42, "pelvisYaw": -18, "spineTwist": 12, "torsoPitch": -62, "torsoLeanYaw": 176, "headPitch": -82, "headYaw": 8, "lThighP": -32, "lThighY": -8, "lShinP": -28, "lShinY": -8, "lFootP": -72, "lFootY": -8, "lPlanted": false, "rThighP": 32, "rThighY": 18, "rShinP": 84, "rShinY": 168, "rFootP": 48, "rFootY": 14, "rPlanted": false, "rUarmP": 56, "rUarmY": 22, "rFarmP": -34, "rFarmY": 14, "lUarmP": 68, "lUarmY": 152, "lFarmP": -18, "lFarmY": 24, "lHand": "blade", "scabP": 18, "scabLocalY": -168, "sashP": -14, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -6, "dy": 12, "alpha": 0.14 }], "smear": { "type": "arc3d", "rIn": 88, "rOut": 192, "pitchStart": 16, "yawStart": -12, "pitchEnd": -36, "yawEnd": -8, "intensity": 0.85 } },
+        { "index": 2, "phase": "scissor_switch", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 230, "y": 446 }, "pose": { "rootX": 230, "rootZ": 0, "anchor": "pelvis", "airY": -54, "pelvisYaw": 12, "spineTwist": -10, "torsoPitch": -58, "torsoLeanYaw": 178, "headPitch": -80, "headYaw": 6, "lThighP": 24, "lThighY": -14, "lShinP": 78, "lShinY": 166, "lFootP": 42, "lFootY": -10, "lPlanted": false, "rThighP": -34, "rThighY": 16, "rShinP": 48, "rShinY": 152, "rFootP": 28, "rFootY": 14, "rPlanted": false, "rUarmP": 64, "rUarmY": 148, "rFarmP": -20, "rFarmY": 22, "lUarmP": 52, "lUarmY": 18, "lFarmP": -36, "lFarmY": 12, "scabP": 18, "scabLocalY": -168, "sashP": -18, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -6, "dy": 10, "alpha": 0.16 }], "smear": { "type": "arc3d", "rIn": 96, "rOut": 184, "pitchStart": 24, "yawStart": 16, "pitchEnd": -22, "yawEnd": 12, "intensity": 0.65 } },
+        { "index": 3, "phase": "hit2_jackknife", "durationMs": 90, "hitstopMs": 90, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 236, "y": 446 }, "pose": { "rootX": 236, "rootZ": 0, "anchor": "pelvis", "airY": -62, "pelvisYaw": 22, "spineTwist": -16, "torsoPitch": -48, "torsoLeanYaw": -172, "headPitch": -78, "headYaw": 6, "lThighP": 42, "lThighY": -142, "lShinP": 80, "lShinY": 162, "lFootP": 46, "lFootY": -138, "lPlanted": false, "rThighP": -48, "rThighY": 12, "rShinP": -44, "rShinY": 10, "rFootP": -84, "rFootY": 10, "rPlanted": false, "rUarmP": 56, "rUarmY": 152, "rFarmP": -16, "rFarmY": 26, "rHand": "blade", "lUarmP": 46, "lUarmY": 24, "lFarmP": -34, "lFarmY": 16, "scabP": 16, "scabLocalY": -168, "sashP": -22, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -12, "dy": 18, "alpha": 0.10 }, { "frame": 2, "dx": -6, "dy": 8, "alpha": 0.19 }], "smear": { "type": "arc3d", "rIn": 80, "rOut": 200, "pitchStart": 8, "yawStart": 18, "pitchEnd": -50, "yawEnd": 10, "intensity": 0.98 } },
+        { "index": 4, "phase": "air_recover", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 2048, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 228, "y": 446 }, "pose": { "rootX": 228, "rootZ": 0, "anchor": "pelvis", "airY": -44, "pelvisYaw": 14, "spineTwist": 0, "torsoPitch": -74, "torsoLeanYaw": 0, "headPitch": -84, "headYaw": 6, "lThighP": 52, "lThighY": -14, "lShinP": 82, "lShinY": 168, "lFootP": 34, "lFootY": -10, "lPlanted": false, "rThighP": 32, "rThighY": 18, "rShinP": 82, "rShinY": 168, "rFootP": 32, "rFootY": 14, "rPlanted": false, "rUarmP": 66, "rUarmY": 22, "rFarmP": -32, "rFarmY": 14, "lUarmP": 62, "lUarmY": -14, "lFarmP": -36, "lFarmY": 8, "scabP": 22, "scabLocalY": -168, "sashP": -8, "sashLocalY": -175 }, "smear": null }
+      ]
+    },
+    {
+      "id": "kick_12_air_dive_drill_kick",
+      "name": "Air Dive 12 — 3D Corkscrew Air Drill Divekick",
+      "filename": "kick_12_air_dive_drill_kick.png",
+      "weight": "heavy",
+      "input": "Air + ↘ + Kick",
+      "frameCount": 5,
+      "sheetSize": { "w": 2560, "h": 512 },
+      "tekkenData": { "hitLevel": "Mid", "startupF": 12, "activeF": 8, "recoveryF": 14, "properties": ["Steep Dive Approach", "Corkscrew Spin", "Micro-Stop 100ms"] },
+      "inspiration": "Cammy Cannon Strike / Kamen Rider Kick / Anime Spiral Dive",
+      "frames": [
+        { "index": 0, "phase": "air_hang_charge", "durationMs": 60, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 204, "y": 446 }, "pose": { "rootX": 204, "rootZ": 0, "anchor": "pelvis", "airY": -46, "pelvisYaw": 32, "spineTwist": -14, "torsoPitch": -62, "torsoLeanYaw": 12, "headPitch": -76, "headYaw": 14, "lThighP": 44, "lThighY": -24, "lShinP": 78, "lShinY": 162, "lFootP": 44, "lFootY": -18, "lPlanted": false, "rThighP": -28, "rThighY": 28, "rShinP": 68, "rShinY": 156, "rFootP": 36, "rFootY": 22, "rPlanted": false, "rUarmP": 52, "rUarmY": 152, "rFarmP": 22, "rFarmY": 156, "lUarmP": 46, "lUarmY": -148, "lFarmP": 18, "lFarmY": -156, "scabP": 28, "scabLocalY": -166, "sashP": -10, "sashLocalY": -175 }, "smear": null },
+        { "index": 1, "phase": "dive_launch", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 236, "y": 446 }, "pose": { "rootX": 236, "rootZ": 0, "anchor": "pelvis", "airY": -44, "pelvisYaw": 18, "spineTwist": -12, "torsoPitch": -142, "torsoLeanYaw": 12, "headPitch": -104, "headYaw": 10, "lThighP": -14, "lThighY": -145, "lShinP": 62, "lShinY": 155, "lFootP": 58, "lFootY": -142, "lPlanted": false, "rThighP": 32, "rThighY": 8, "rShinP": 34, "rShinY": 8, "rFootP": -26, "rFootY": 8, "rPlanted": false, "rUarmP": 18, "rUarmY": 152, "rFarmP": -18, "rFarmY": 158, "lUarmP": 22, "lUarmY": -152, "lFarmP": -14, "lFarmY": -158, "scabP": 48, "scabLocalY": -165, "sashP": 38, "sashLocalY": -175 }, "ghosts": [{ "frame": 0, "dx": -18, "dy": -8, "alpha": 0.13 }], "smear": { "type": "thrust3d", "pitch": 34, "yaw": 8, "length": 195, "width": 32, "intensity": 0.78 } },
+        { "index": 2, "phase": "drill_corkscrew", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 258, "y": 446 }, "pose": { "rootX": 258, "rootZ": 0, "anchor": "pelvis", "airY": -32, "pelvisYaw": 165, "spineTwist": -16, "torsoPitch": -146, "torsoLeanYaw": -14, "headPitch": -102, "headYaw": 14, "lThighP": -18, "lThighY": -148, "lShinP": 64, "lShinY": 152, "lFootP": 60, "lFootY": -144, "lPlanted": false, "rThighP": 34, "rThighY": 12, "rShinP": 36, "rShinY": 10, "rFootP": -24, "rFootY": 10, "rPlanted": false, "rUarmP": 22, "rUarmY": 148, "rFarmP": -18, "rFarmY": 152, "lUarmP": 24, "lUarmY": -148, "lFarmP": -16, "lFarmY": -152, "scabP": 46, "scabLocalY": -165, "sashP": 40, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -14, "dy": -10, "alpha": 0.17 }], "smear": { "type": "thrust3d", "pitch": 36, "yaw": 10, "length": 208, "width": 38, "intensity": 0.94 } },
+        { "index": 3, "phase": "impact_microstop", "durationMs": 95, "hitstopMs": 100, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 272, "y": 446 }, "pose": { "rootX": 272, "rootZ": 0, "anchor": "pelvis", "airY": -20, "pelvisYaw": 12, "spineTwist": 8, "torsoPitch": -144, "torsoLeanYaw": 8, "headPitch": -98, "headYaw": 8, "lThighP": -12, "lThighY": -145, "lShinP": 62, "lShinY": 155, "lFootP": 56, "lFootY": -140, "lPlanted": false, "rThighP": 34, "rThighY": 6, "rShinP": 35, "rShinY": 6, "rFootP": -28, "rFootY": 6, "rPlanted": false, "rUarmP": 20, "rUarmY": 152, "rFarmP": -16, "rFarmY": 156, "lUarmP": 24, "lUarmY": -152, "lFarmP": -14, "lFarmY": -156, "scabP": 48, "scabLocalY": -165, "sashP": 36, "sashLocalY": -175 }, "ghosts": [{ "frame": 1, "dx": -26, "dy": -20, "alpha": 0.09 }, { "frame": 2, "dx": -12, "dy": -10, "alpha": 0.20 }], "smear": { "type": "thrust3d", "pitch": 35, "yaw": 6, "length": 208, "width": 44, "intensity": 1.0 } },
+        { "index": 4, "phase": "flip_recover", "durationMs": 85, "hitstopMs": 0, "rect": { "x": 2048, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 256, "y": 446 }, "pose": { "rootX": 256, "rootZ": 0, "anchor": "r_foot", "airY": 0, "pelvisYaw": 14, "spineTwist": 0, "torsoPitch": -76, "torsoLeanYaw": 0, "headPitch": -84, "headYaw": 6, "lThighP": 58, "lThighY": -166, "lShinP": 74, "lShinY": -170, "lFootP": 0, "lFootY": -10, "lPlanted": true, "rThighP": 56, "rThighY": 16, "rShinP": 84, "rShinY": 14, "rFootP": 0, "rFootY": 14, "rPlanted": true, "rUarmP": 70, "rUarmY": 22, "rFarmP": -30, "rFarmY": 14, "lUarmP": 60, "lUarmY": -155, "lFarmP": 22, "lFarmY": -160, "scabP": 24, "scabLocalY": -166, "sashP": -4, "sashLocalY": -175 }, "smear": null }
+      ]
+    },
+    {
+      "id": "kick_13_special_dash_slash_kick",
+      "name": "SPECIAL 7 — Shadow Gale: Charged Iai-Dash, Katana Slash & Simultaneous Flying Kick",
+      "filename": "kick_13_special_dash_slash_kick.png",
+      "weight": "special",
+      "input": "Charge Dash → + Slash + Kick",
+      "frameCount": 6,
+      "sheetSize": { "w": 3072, "h": 512 },
+      "tekkenData": { "hitLevel": "Mid + Blade", "startupF": 14, "activeF": 6, "recoveryF": 18, "properties": ["Iai-Dash Charge", "Simultaneous Blade + Kick", "3-Ghost Trail", "Micro-Stop 115ms"] },
+      "inspiration": "Anime Iaijutsu Gale Dash + Simultaneous Flying Side-Kick & Katana Draw-Slash",
+      "frames": [
+        { "index": 0, "phase": "charge_iai_coil", "durationMs": 95, "hitstopMs": 0, "rect": { "x": 0, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 184, "y": 446 }, "pose": { "rootX": 184, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 34, "spineTwist": -18, "torsoPitch": -36, "torsoLeanYaw": 14, "headPitch": -64, "headYaw": 14, "lThighP": 34, "lThighY": 12, "lShinP": 78, "lShinY": 168, "lFootP": 0, "lFootY": 10, "lPlanted": true, "rThighP": 44, "rThighY": -162, "rShinP": 64, "rShinY": -168, "rFootP": 24, "rFootY": -165, "rPlanted": false, "rUarmP": 72, "rUarmY": -120, "rFarmP": -6, "rFarmY": -155, "rHand": "grip", "lUarmP": 78, "lUarmY": 145, "lFarmP": 26, "lFarmY": -145, "lHand": "grip", "scabP": 28, "scabLocalY": -165, "sashP": 20, "sashLocalY": -175, "katanaDrawn": false }, "smear": null },
+        { "index": 1, "phase": "dash_burst_draw", "durationMs": 50, "hitstopMs": 0, "rect": { "x": 512, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 202, "y": 446 }, "pose": { "rootX": 202, "rootZ": 0, "anchor": "pelvis", "airY": -10, "pelvisYaw": 22, "spineTwist": -24, "torsoPitch": -48, "torsoLeanYaw": 18, "headPitch": -76, "headYaw": 14, "lThighP": 42, "lThighY": -162, "lShinP": 46, "lShinY": -166, "lFootP": 52, "lFootY": -162, "lPlanted": false, "rThighP": -16, "rThighY": 18, "rShinP": 74, "rShinY": 165, "rFootP": 32, "rFootY": 18, "rPlanted": false, "rUarmP": 52, "rUarmY": 132, "rFarmP": -18, "rFarmY": 115, "rHand": "grip", "lUarmP": 58, "lUarmY": 26, "lFarmP": -42, "lFarmY": 18, "lHand": "claw", "scabP": 24, "scabLocalY": -168, "sashP": 12, "sashLocalY": -175, "katanaDrawn": true, "katanaP": 28, "katanaY": 135 }, "ghosts": [{ "frame": 0, "dx": -14, "alpha": 0.16 }], "smear": { "type": "thrust3d", "pitch": 0, "yaw": 4, "length": 185, "width": 28, "intensity": 0.72 } },
+        { "index": 2, "phase": "dual_slash_kick_early", "durationMs": 55, "hitstopMs": 0, "rect": { "x": 1024, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 226, "y": 446 }, "pose": { "rootX": 226, "rootZ": 0, "anchor": "pelvis", "airY": -20, "pelvisYaw": -14, "spineTwist": -26, "torsoPitch": -132, "torsoLeanYaw": -22, "headPitch": -88, "headYaw": 14, "lThighP": -22, "lThighY": -155, "lShinP": 66, "lShinY": 160, "lFootP": 58, "lFootY": -148, "lPlanted": false, "rThighP": 4, "rThighY": 10, "rShinP": 6, "rShinY": 8, "rFootP": -72, "rFootY": 10, "rPlanted": false, "rUarmP": 18, "rUarmY": 72, "rFarmP": -6, "rFarmY": 84, "rHand": "grip", "lUarmP": 48, "lUarmY": 28, "lFarmP": -38, "lFarmY": 18, "lHand": "blade", "scabP": 28, "scabLocalY": -168, "sashP": 24, "sashLocalY": -175, "katanaDrawn": true, "katanaP": -12, "katanaY": 74 }, "ghosts": [{ "frame": 0, "dx": -22, "alpha": 0.08 }, { "frame": 1, "dx": -10, "alpha": 0.17 }], "smears": [{ "type": "thrust3d", "pitch": 2, "yaw": 8, "length": 200, "width": 34, "intensity": 0.88 }, { "type": "arc3d", "origin": "rWrs", "rIn": 44, "rOut": 148, "pitchStart": 28, "yawStart": 125, "pitchEnd": -10, "yawEnd": 52, "intensity": 0.88, "blade": true }] },
+        { "index": 3, "phase": "simultaneous_impact", "durationMs": 95, "hitstopMs": 115, "rect": { "x": 1536, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 242, "y": 446 }, "pose": { "rootX": 242, "rootZ": 0, "anchor": "pelvis", "airY": -22, "pelvisYaw": -28, "spineTwist": 18, "torsoPitch": -124, "torsoLeanYaw": 12, "headPitch": -84, "headYaw": 8, "lThighP": -18, "lThighY": -152, "lShinP": 68, "lShinY": 162, "lFootP": 56, "lFootY": -146, "lPlanted": false, "rThighP": -4, "rThighY": 6, "rShinP": -2, "rShinY": 6, "rFootP": -82, "rFootY": 6, "rPlanted": false, "rUarmP": 16, "rUarmY": 28, "rFarmP": 4, "rFarmY": 22, "rHand": "grip", "lUarmP": 46, "lUarmY": 142, "lFarmP": -22, "lFarmY": 152, "lHand": "blade", "scabP": 32, "scabLocalY": -168, "sashP": 28, "sashLocalY": -175, "katanaDrawn": true, "katanaP": 8, "katanaY": 32 }, "ghosts": [{ "frame": 0, "dx": -34, "alpha": 0.08 }, { "frame": 1, "dx": -22, "alpha": 0.13 }, { "frame": 2, "dx": -10, "alpha": 0.21 }], "smears": [{ "type": "thrust3d", "pitch": -2, "yaw": 6, "length": 204, "width": 42, "intensity": 1.0 }, { "type": "arc3d", "origin": "rWrs", "rIn": 46, "rOut": 152, "pitchStart": 14, "yawStart": 92, "pitchEnd": -14, "yawEnd": -16, "intensity": 1.0, "blade": true }] },
+        { "index": 4, "phase": "skid_followthrough", "durationMs": 75, "hitstopMs": 0, "rect": { "x": 2048, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 264, "y": 446 }, "pose": { "rootX": 264, "rootZ": 0, "anchor": "r_foot", "airY": 0, "pelvisYaw": 18, "spineTwist": 14, "torsoPitch": -58, "torsoLeanYaw": -16, "headPitch": -82, "headYaw": 6, "lThighP": 54, "lThighY": -164, "lShinP": 74, "lShinY": -170, "lFootP": 0, "lFootY": -12, "lPlanted": true, "rThighP": 48, "rThighY": 14, "rShinP": 84, "rShinY": 14, "rFootP": 0, "rFootY": 14, "rPlanted": true, "rUarmP": 26, "rUarmY": -132, "rFarmP": 16, "rFarmY": -145, "rHand": "grip", "lUarmP": 62, "lUarmY": 24, "lFarmP": -36, "lFarmY": 14, "scabP": 24, "scabLocalY": -168, "sashP": 6, "sashLocalY": -175, "katanaDrawn": true, "katanaP": 22, "katanaY": -155 }, "ghosts": [{ "frame": 3, "dx": -12, "dy": -6, "alpha": 0.14 }], "smears": [{ "type": "arc3d", "origin": "rWrs", "rIn": 62, "rOut": 148, "pitchStart": -10, "yawStart": 12, "pitchEnd": 26, "yawEnd": -142, "intensity": 0.45, "blade": true }] },
+        { "index": 5, "phase": "zanshin_recover", "durationMs": 95, "hitstopMs": 0, "rect": { "x": 2560, "y": 0, "w": 512, "h": 512 }, "pivot": { "x": 256, "y": 446 }, "pose": { "rootX": 256, "rootZ": 0, "anchor": "l_foot", "airY": 0, "pelvisYaw": 14, "spineTwist": 0, "torsoPitch": -84, "torsoLeanYaw": 0, "headPitch": -88, "headYaw": 6, "lThighP": 76, "lThighY": 12, "lShinP": 82, "lShinY": 170, "lFootP": 0, "lFootY": 10, "lPlanted": true, "rThighP": 54, "rThighY": 18, "rShinP": 84, "rShinY": 168, "rFootP": 14, "rFootY": 14, "rPlanted": false, "rUarmP": 68, "rUarmY": -18, "rFarmP": -36, "rFarmY": -12, "rHand": "grip", "lUarmP": 66, "lUarmY": 18, "lFarmP": -38, "lFarmY": 12, "scabP": 20, "scabLocalY": -170, "sashP": -4, "sashLocalY": -175, "katanaDrawn": true, "katanaP": 26, "katanaY": 16 }, "smear": null }
+      ]
+    }
+  ]
+};
+
+const d2r = d => d * Math.PI / 180;
+const add3 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+const scale3 = (v, s) => ({ x: v.x * s, y: v.y * s, z: v.z * s });
+
+function dir3(pitchDeg, yawDeg) {
+  const p = d2r(pitchDeg), y = d2r(yawDeg);
+  const h = Math.cos(p);
+  return { x: h * Math.cos(y), y: Math.sin(p), z: h * Math.sin(y) };
+}
+
+function project3(pt) {
+  const P = SPRITE_DATA.projection;
+  const sc = P.focalLength / (P.focalLength - pt.z);
+  return {
+    x: P.centerX + (pt.x - P.centerX) * sc,
+    y: P.centerY + (pt.y - P.centerY) * sc,
+    z: pt.z,
+    sc
+  };
+}
+
+function solvePose3D(pose) {
+  const B = SPRITE_DATA.bones;
+  const gY = SPRITE_DATA.projection.groundY;
+  const pyaw = d2r(pose.pelvisYaw);
+  const tyaw = d2r(pose.pelvisYaw + (pose.spineTwist || 0));
+
+  const hipLat = { x: -Math.sin(pyaw), y: 0, z: Math.cos(pyaw) };
+  const shLat = { x: -Math.sin(tyaw), y: 0, z: Math.cos(tyaw) };
+
+  const pelvis = { x: 0, y: 0, z: 0 };
+  const hipR = scale3(hipLat, +B.hipHalf);
+  const hipL = scale3(hipLat, -B.hipHalf);
+
+  const shoulder = scale3(dir3(pose.torsoPitch, pose.torsoLeanYaw), B.torso);
+  const shR = add3(shoulder, scale3(shLat, +B.shHalf));
+  const shL = add3(shoulder, scale3(shLat, -B.shHalf));
+  const neckTop = add3(shoulder, scale3(dir3(pose.headPitch, pose.headYaw), B.neck));
+
+  const rKnee = add3(hipR, scale3(dir3(pose.rThighP, pose.rThighY), B.thigh));
+  const rAnk = add3(rKnee, scale3(dir3(pose.rShinP, pose.rShinY), B.shin));
+  const lKnee = add3(hipL, scale3(dir3(pose.lThighP, pose.lThighY), B.thigh));
+  const lAnk = add3(lKnee, scale3(dir3(pose.lShinP, pose.lShinY), B.shin));
+
+  const rElb = add3(shR, scale3(dir3(pose.rUarmP, pose.rUarmY), B.upperArm));
+  const rWrs = add3(rElb, scale3(dir3(pose.rFarmP, pose.rFarmY), B.forearm));
+  const lElb = add3(shL, scale3(dir3(pose.lUarmP, pose.lUarmY), B.upperArm));
+  const lWrs = add3(lElb, scale3(dir3(pose.lFarmP, pose.lFarmY), B.forearm));
+
+  const scabTip = add3(hipL, scale3(dir3(pose.scabP, pose.scabLocalY + pose.pelvisYaw), B.scabbard));
+  const sashTip = add3(hipL, scale3(dir3(pose.sashP, pose.sashLocalY + pose.pelvisYaw), 54));
+  const sashTip2 = add3(hipL, scale3(dir3((pose.sashP || 0) + 12, (pose.sashLocalY || -175) + pose.pelvisYaw - 10), 42));
+  const katTip = pose.katanaDrawn ? add3(rWrs, scale3(dir3(pose.katanaP || 0, pose.katanaY || 0), B.katana)) : null;
+
+  const refY = pose.anchor === "pelvis"
+    ? 189
+    : (pose.anchor === "r_foot" ? rAnk.y : lAnk.y) + B.footSole;
+  const dy = gY - refY + (pose.airY || 0);
+  const dx = pose.rootX;
+  const dz = pose.rootZ || 0;
+  const shift = p => ({ x: p.x + dx, y: p.y + dy, z: p.z + dz });
+
+  const w = {
+    pelvis: shift(pelvis), hipR: shift(hipR), hipL: shift(hipL),
+    shoulder: shift(shoulder), shR: shift(shR), shL: shift(shL), neckTop: shift(neckTop),
+    rKnee: shift(rKnee), rAnk: shift(rAnk), lKnee: shift(lKnee), lAnk: shift(lAnk),
+    rElb: shift(rElb), rWrs: shift(rWrs), lElb: shift(lElb), lWrs: shift(lWrs),
+    scabTip: shift(scabTip), sashTip: shift(sashTip), sashTip2: shift(sashTip2)
+  };
+  if (katTip) w.katTip = shift(katTip);
+
+  const pr = {};
+  for (const k of Object.keys(w)) pr[k] = project3(w[k]);
+  return { w, p: pr };
+}
+
+function drawAnatomicalLimb3D(ctx, p1, p2, r1, r2, bulgeFront, bulgeBack, posFront, posBack) {
+  const sr1 = r1 * p1.sc, sr2 = r2 * p2.sc;
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1.0) {
+    ctx.beginPath();
+    ctx.arc((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5, Math.max(sr1, sr2), 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  const ux = dx / len, uy = dy / len;
+  const bnx = -uy, bny = ux;
+  const fnx = uy, fny = -ux;
+
+  const scF = p1.sc * (1 - posFront) + p2.sc * posFront;
+  const scB = p1.sc * (1 - posBack) + p2.sc * posBack;
+  const rF = sr1 * (1 - posFront) + sr2 * posFront + bulgeFront * scF;
+  const rB = sr1 * (1 - posBack) + sr2 * posBack + bulgeBack * scB;
+
+  const midF = { x: p1.x + dx * posFront + fnx * rF, y: p1.y + dy * posFront + fny * rF };
+  const midB = { x: p1.x + dx * posBack + bnx * rB, y: p1.y + dy * posBack + bny * rB };
+
+  ctx.beginPath();
+  ctx.moveTo(p1.x + fnx * sr1, p1.y + fny * sr1);
+  ctx.quadraticCurveTo(midF.x, midF.y, p2.x + fnx * sr2, p2.y + fny * sr2);
+  const ang = Math.atan2(dy, dx);
+  ctx.arc(p2.x, p2.y, sr2, ang - Math.PI / 2, ang + Math.PI / 2, false);
+  ctx.quadraticCurveTo(midB.x, midB.y, p1.x + bnx * sr1, p1.y + bny * sr1);
+  ctx.arc(p1.x, p1.y, sr1, ang + Math.PI / 2, ang - Math.PI / 2, false);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawJointCap3D(ctx, pPrev, pJoint, pNext, radius, sharpFactor) {
+  const v1x = pJoint.x - pPrev.x, v1y = pJoint.y - pPrev.y;
+  const v2x = pNext.x - pJoint.x, v2y = pNext.y - pJoint.y;
+  const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+  if (l1 < 2 || l2 < 2) return;
+  const u1x = v1x / l1, u1y = v1y / l1;
+  const u2x = v2x / l2, u2y = v2y / l2;
+  const dot = u1x * u2x + u1y * u2y;
+  if (dot > 0.85) return; // straight limb doesn't need knee/elbow bevel
+
+  // Exterior bend direction: u1 - u2 points outward toward patella / olecranon
+  let bx = u1x - u2x, by = u1y - u2y;
+  const bl = Math.hypot(bx, by);
+  if (bl < 0.01) return;
+  bx /= bl; by /= bl;
+  const px = -by, py = bx;
+  const r = radius * pJoint.sc;
+  const bendAmt = Math.min(1, (0.85 - dot) * 0.9);
+  const tipDist = r * (1.0 + sharpFactor * bendAmt);
+
+  ctx.beginPath();
+  ctx.moveTo(pJoint.x + px * r * 0.85, pJoint.y + py * r * 0.85);
+  ctx.quadraticCurveTo(pJoint.x + bx * tipDist, pJoint.y + by * tipDist, pJoint.x - px * r * 0.85, pJoint.y - py * r * 0.85);
+  ctx.arc(pJoint.x, pJoint.y, r * 0.85, Math.atan2(-py, -px), Math.atan2(py, px), false);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTorso3D(ctx, p, pelvisYaw, spineTwist) {
+  const pyaw = d2r(pelvisYaw);
+  const tyaw = d2r(pelvisYaw + (spineTwist || 0));
+  const myaw = (pyaw + tyaw) * 0.5;
+
+  const wSh = Math.hypot(23.5 * Math.sin(tyaw), 19.5 * Math.cos(tyaw)) * p.shoulder.sc;
+  const wCh = Math.hypot(25.0 * Math.sin(tyaw), 21.5 * Math.cos(tyaw)) * p.shoulder.sc;
+  const wWa = Math.hypot(14.5 * Math.sin(myaw), 13.8 * Math.cos(myaw)) * p.pelvis.sc;
+  const wPe = Math.hypot(18.5 * Math.sin(pyaw), 16.5 * Math.cos(pyaw)) * p.pelvis.sc;
+
+  const dx = p.shoulder.x - p.pelvis.x;
+  const dy = p.shoulder.y - p.pelvis.y;
+  const len = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len;
+  const rnx = -uy, rny = ux;
+  const lnx = uy, lny = -ux;
+
+  const chestPt = { x: p.pelvis.x + dx * 0.76, y: p.pelvis.y + dy * 0.76 };
+  const waistPt = { x: p.pelvis.x + dx * 0.28, y: p.pelvis.y + dy * 0.28 };
+
+  ctx.beginPath();
+  ctx.moveTo(p.pelvis.x + lnx * wPe, p.pelvis.y + lny * wPe);
+  ctx.bezierCurveTo(
+    waistPt.x + lnx * wWa, waistPt.y + lny * wWa,
+    chestPt.x + lnx * wCh, chestPt.y + lny * wCh,
+    p.shoulder.x + lnx * wSh, p.shoulder.y + lny * wSh
+  );
+  ctx.quadraticCurveTo(
+    p.shoulder.x + ux * (12 * p.shoulder.sc), p.shoulder.y + uy * (12 * p.shoulder.sc),
+    p.shoulder.x + rnx * wSh, p.shoulder.y + rny * wSh
+  );
+  ctx.bezierCurveTo(
+    chestPt.x + rnx * wCh, chestPt.y + rny * wCh,
+    waistPt.x + rnx * wWa, waistPt.y + rny * wWa,
+    p.pelvis.x + rnx * wPe, p.pelvis.y + rny * wPe
+  );
+  ctx.arc(p.pelvis.x, p.pelvis.y, wPe, Math.atan2(rny, rnx), Math.atan2(lny, lnx), false);
+  ctx.closePath();
+  ctx.fill();
+
+  // Trapezius / Gi collar bridge + deltoid shoulder caps
+  ctx.beginPath();
+  ctx.ellipse(
+    p.shoulder.x + ux * (4.5 * p.shoulder.sc),
+    p.shoulder.y + uy * (4.5 * p.shoulder.sc),
+    wSh * 1.02, 9.2 * p.shoulder.sc, Math.atan2(rny, rnx), 0, Math.PI * 2
+  );
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(p.shL.x, p.shL.y, 12.8 * p.shL.sc, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.shR.x, p.shR.y, 13.0 * p.shR.sc, 0, Math.PI * 2); ctx.fill();
+
+  // Anatomical sternocleidomastoid neck bridge
+  drawAnatomicalLimb3D(ctx, p.shoulder, p.neckTop, 11.0, 9.2, 0.8, 0.4, 0.45, 0.45);
+}
+
+const HEAD_PROFILE = [
+  [-11, 2], [-9, -8], [-12, -18], [-16, -28], [-22, -41],
+  [-13, -43], [-15, -51], [-3, -49], [3, -51], [8, -47],
+  [21, -47], [16, -42], [22, -36], [17, -32], [16, -28],
+  [20, -22], [16, -20], [16, -16], [15, -12], [11, -9],
+  [11, -2], [12, 2]
+];
+const HEAD_FRONT = [
+  [-10, 2], [-10, -8], [-14, -18], [-15, -28], [-18, -41],
+  [-12, -44], [-11, -51], [-3, -48], [0, -52], [3, -48],
+  [11, -51], [12, -44], [18, -41], [15, -28], [15, -23],
+  [14, -18], [13, -14], [11, -11], [8, -8], [9, -5],
+  [10, -1], [10, 2]
+];
+
+function drawHead3D(ctx, neckTop, headPitch, headYaw) {
+  const c = Math.cos(d2r(headYaw));
+  const pBlend = Math.abs(c);
+  const sgn = c >= 0 ? 1 : -1;
+
+  ctx.save();
+  ctx.translate(neckTop.x, neckTop.y);
+  ctx.rotate(d2r(headPitch + 90));
+  ctx.scale(sgn * neckTop.sc, neckTop.sc);
+
+  ctx.beginPath();
+  for (let i = 0; i < HEAD_PROFILE.length; i++) {
+    const x = pBlend * HEAD_PROFILE[i][0] + (1 - pBlend) * HEAD_FRONT[i][0];
+    const y = pBlend * HEAD_PROFILE[i][1] + (1 - pBlend) * HEAD_FRONT[i][1];
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHand3D(ctx, wrist, elbow, sc, style = "fist") {
+  const ang = Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x);
+  ctx.save();
+  ctx.translate(wrist.x, wrist.y);
+  ctx.rotate(ang);
+  ctx.scale(sc, sc);
+  ctx.beginPath();
+  if (style === "blade") {
+    ctx.moveTo(-4, -5);
+    ctx.lineTo(15, -6);
+    ctx.quadraticCurveTo(23, -3, 24, 1);
+    ctx.quadraticCurveTo(19, 6, 9, 7);
+    ctx.lineTo(4, 13);
+    ctx.quadraticCurveTo(-2, 12, -4, 6);
+  } else if (style === "claw") {
+    ctx.moveTo(-4, -5);
+    ctx.lineTo(11, -10);
+    ctx.lineTo(18, -7);
+    ctx.lineTo(12, -3);
+    ctx.lineTo(21, 0);
+    ctx.lineTo(12, 3);
+    ctx.lineTo(19, 7);
+    ctx.lineTo(8, 8);
+    ctx.lineTo(4, 13);
+    ctx.quadraticCurveTo(-2, 12, -4, 6);
+  } else if (style === "grip") {
+    ctx.moveTo(-4, -6);
+    ctx.lineTo(9, -7);
+    ctx.quadraticCurveTo(14, -4, 14, 2);
+    ctx.quadraticCurveTo(13, 8, 7, 9);
+    ctx.lineTo(1, 9);
+    ctx.lineTo(3, 12);
+    ctx.quadraticCurveTo(-2, 12, -4, 7);
+  } else {
+    ctx.moveTo(-4, -6);
+    ctx.lineTo(10, -7);
+    ctx.quadraticCurveTo(15, -4, 15, 2);
+    ctx.quadraticCurveTo(14, 8, 8, 9);
+    ctx.lineTo(2, 9);
+    ctx.lineTo(4, 12);
+    ctx.quadraticCurveTo(-2, 13, -4, 7);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFoot3D(ctx, wAnk, pAnk, footP, footY, isPlanted, ballPivot) {
+  const pitch = isPlanted ? (ballPivot ? Math.min(20, footP) : 0) : footP;
+  const fd = dir3(pitch, footY);
+  const wToe = add3(wAnk, scale3(fd, 35));
+  const wBall = add3(wAnk, scale3(fd, 21));
+  const wHeel = add3(wAnk, scale3(fd, -12));
+  const pToe = project3(wToe);
+  const pBall = project3(wBall);
+  const pHeel = project3(wHeel);
+
+  const dx = pToe.x - pHeel.x;
+  const dy = pToe.y - pHeel.y;
+  const len = Math.max(10, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len;
+  // Normal pointing toward sole (+Y when flat)
+  let nx = -uy, ny = ux;
+  if (ny < 0) { nx = -nx; ny = -ny; }
+
+  const sc = pAnk.sc;
+  const soleOff = (isPlanted && !ballPivot) ? 9.5 * sc : 6.2 * sc;
+  const instOff = (6.8 + 3.2 * Math.abs(fd.z)) * sc;
+
+  const heelB = { x: pHeel.x + nx * soleOff, y: pHeel.y + ny * soleOff };
+  const heelT = { x: pHeel.x - nx * (instOff * 0.55), y: pHeel.y - ny * (instOff * 0.55) };
+  const archB = { x: (pHeel.x + pBall.x) * 0.5 + nx * (soleOff * 0.72), y: (pHeel.y + pBall.y) * 0.5 + ny * (soleOff * 0.72) };
+  const instep = { x: pAnk.x + ux * (8 * sc) - nx * instOff, y: pAnk.y + uy * (8 * sc) - ny * instOff };
+  const ballB = { x: pBall.x + nx * soleOff, y: pBall.y + ny * soleOff };
+  const toeTip = { x: pToe.x + nx * (soleOff * 0.45), y: pToe.y + ny * (soleOff * 0.45) };
+
+  ctx.beginPath();
+  ctx.moveTo(heelT.x, heelT.y);
+  ctx.quadraticCurveTo(instep.x, instep.y, toeTip.x, toeTip.y);
+  ctx.quadraticCurveTo(pToe.x + nx * soleOff, pToe.y + ny * soleOff, ballB.x, ballB.y);
+  ctx.quadraticCurveTo(archB.x, archB.y, heelB.x, heelB.y);
+  ctx.quadraticCurveTo(pHeel.x - ux * (4 * sc), pHeel.y, heelT.x, heelT.y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSash3D(ctx, pHipL, pTip1, pTip2) {
+  const drawRibbon = (tip, wBase) => {
+    const mx = (pHipL.x + tip.x) * 0.5;
+    const my = (pHipL.y + tip.y) * 0.5 - 6 * pHipL.sc;
+    ctx.beginPath();
+    ctx.moveTo(pHipL.x, pHipL.y - wBase * pHipL.sc);
+    ctx.quadraticCurveTo(mx, my - 5 * pHipL.sc, tip.x, tip.y);
+    ctx.quadraticCurveTo(mx, my + 4 * pHipL.sc, pHipL.x, pHipL.y + 2 * pHipL.sc);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawRibbon(pTip1, 8.5);
+  if (pTip2) drawRibbon(pTip2, 5.5);
+}
+
+function drawScabbard3D(ctx, wHipL, wTip, p1, p2, isGhost) {
+  const pal = SPRITE_DATA.palette;
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  const len = Math.max(4, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const r1 = 8.8 * p1.sc, r2 = 8.8 * p2.sc;
+  const nearTip = wTip.z >= wHipL.z;
+
+  const drawTaperBand = (rad1, rad2, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(p1.x + nx * rad1, p1.y + ny * rad1);
+    ctx.lineTo(p2.x + nx * rad2, p2.y + ny * rad2);
+    ctx.arc(p2.x, p2.y, Math.max(1, rad2), Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+    ctx.lineTo(p1.x - nx * rad1, p1.y - ny * rad1);
+    ctx.arc(p1.x, p1.y, Math.max(1, rad1), Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  drawTaperBand(r1 + 2.2 * p1.sc, r2 + 2.2 * p2.sc, pal.silhouette);
+  if (isGhost) return;
+
+  drawTaperBand(r1, r2, pal.scabbardBody);
+  ctx.strokeStyle = pal.scabbardHighlight;
+  ctx.lineWidth = 3.4 * ((p1.sc + p2.sc) * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(p1.x - nx * (2.5 * p1.sc), p1.y - ny * (2.5 * p1.sc));
+  ctx.lineTo(p2.x - nx * (2.5 * p2.sc), p2.y - ny * (2.5 * p2.sc));
+  ctx.stroke();
+
+  const capScale = p2.sc;
+  const rx = 11.2 * capScale * (nearTip ? 1.0 : 0.92);
+  const ry = 11.2 * capScale;
+  ctx.save();
+  ctx.translate(p2.x, p2.y);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = pal.silhouette;
+  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = pal.scabbardCapRim;
+  ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = pal.scabbardBody;
+  ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.57, ry * 0.57, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawKatana3D(ctx, pWrs, pTip, isGhost) {
+  const pal = SPRITE_DATA.palette;
+  const dx = pTip.x - pWrs.x, dy = pTip.y - pWrs.y;
+  const len = Math.max(10, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len;
+  let nx = -uy, ny = ux;
+  const sori = 10 * ((pWrs.sc + pTip.sc) * 0.5);
+  const mid = { x: (pWrs.x + pTip.x) * 0.5 + nx * sori, y: (pWrs.y + pTip.y) * 0.5 + ny * sori };
+  const hiltTail = { x: pWrs.x - ux * (26 * pWrs.sc), y: pWrs.y - uy * (26 * pWrs.sc) };
+
+  // Tsuka (wrapped handle)
+  drawAnatomicalLimb3D(ctx, hiltTail, pWrs, 3.6, 3.8, 0, 0, 0.5, 0.5);
+
+  // Tsuba (handguard)
+  ctx.save();
+  ctx.translate(pWrs.x + ux * (4 * pWrs.sc), pWrs.y + uy * (4 * pWrs.sc));
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = pal.silhouette;
+  ctx.beginPath(); ctx.ellipse(0, 0, 3.5 * pWrs.sc, 10.5 * pWrs.sc, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Blade body (curved spine to razor kissaki tip)
+  const wBase = 4.6 * pWrs.sc;
+  const wMid = 4.2 * ((pWrs.sc + pTip.sc) * 0.5);
+  ctx.fillStyle = pal.silhouette;
+  ctx.beginPath();
+  ctx.moveTo(pWrs.x + nx * wBase, pWrs.y + ny * wBase);
+  ctx.quadraticCurveTo(mid.x + nx * wMid, mid.y + ny * wMid, pTip.x, pTip.y);
+  ctx.quadraticCurveTo(mid.x - nx * (wMid * 0.65), mid.y - ny * (wMid * 0.65), pWrs.x - nx * (wBase * 0.7), pWrs.y - ny * (wBase * 0.7));
+  ctx.closePath();
+  ctx.fill();
+
+  if (!isGhost) {
+    // Razor steel edge highlight (ha)
+    ctx.strokeStyle = pal.bladeEdge;
+    ctx.lineWidth = 2.0 * pTip.sc;
+    ctx.beginPath();
+    ctx.moveTo(pWrs.x - nx * (wBase * 0.55), pWrs.y - ny * (wBase * 0.55));
+    ctx.quadraticCurveTo(mid.x - nx * (wMid * 0.55), mid.y - ny * (wMid * 0.55), pTip.x, pTip.y);
+    ctx.stroke();
+
+    // Fuller metallic glint
+    ctx.strokeStyle = pal.scabbardHighlight;
+    ctx.lineWidth = 1.4 * pWrs.sc;
+    ctx.beginPath();
+    ctx.moveTo(pWrs.x + ux * (10 * pWrs.sc), pWrs.y + uy * (10 * pWrs.sc));
+    ctx.quadraticCurveTo(mid.x, mid.y, pTip.x - ux * (18 * pTip.sc), pTip.y - uy * (18 * pTip.sc));
+    ctx.stroke();
+  }
+}
+
+function enqueueSmear3D(queue, smearList, w) {
+  if (!smearList || smearList.length === 0) return;
+  const pal = SPRITE_DATA.palette;
+
+  for (const smear of smearList) {
+    const intensity = smear.intensity || 0.88;
+    const origin = (smear.origin === "rWrs" && w.rWrs) ? w.rWrs : w.pelvis;
+
+    if (smear.type === "thrust3d") {
+      const d = dir3(smear.pitch, smear.yaw);
+      const tail3 = add3(origin, scale3(d, -18));
+      const tip3 = add3(origin, scale3(d, smear.length));
+      const pTail = project3(tail3), pTip = project3(tip3);
+      queue.push({
+        z: (tail3.z + tip3.z) * 0.5,
+        draw: ctx => {
+          const dx = pTip.x - pTail.x, dy = pTip.y - pTail.y;
+          const len = Math.max(1, Math.hypot(dx, dy));
+          const ux = dx / len, uy = dy / len;
+          const nx = -uy, ny = ux;
+          const width = smear.width * pTip.sc;
+
+          ctx.save();
+          ctx.globalAlpha = 0.36 * intensity;
+          ctx.fillStyle = pal.smearSweep;
+          ctx.beginPath();
+          ctx.moveTo(pTail.x, pTail.y);
+          ctx.lineTo(pTip.x + nx * (width * 0.44), pTip.y + ny * (width * 0.44));
+          ctx.quadraticCurveTo(pTip.x + ux * 24, pTip.y + uy * 24, pTip.x - nx * (width * 0.44), pTip.y - ny * (width * 0.44));
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.globalAlpha = 0.82 * intensity;
+          ctx.strokeStyle = pal.smearCore;
+          for (let i = -1; i <= 1; i++) {
+            const off = i * width * 0.34;
+            ctx.lineWidth = (i === 0 ? 4.4 : 2.4) * pTip.sc;
+            ctx.beginPath();
+            ctx.moveTo(pTail.x + nx * off, pTail.y + ny * off);
+            ctx.lineTo(pTip.x + ux * (i === 0 ? 16 : 6) + nx * (off * 0.38), pTip.y + uy * (i === 0 ? 16 : 6) + ny * (off * 0.38));
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 0.45 * intensity;
+          ctx.strokeStyle = pal.smearGlint;
+          ctx.lineWidth = 2 * pTip.sc;
+          ctx.beginPath();
+          ctx.moveTo(pTail.x + nx * 6, pTail.y + ny * 6);
+          ctx.lineTo(pTip.x + nx * 3, pTip.y + ny * 3);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    } else if (smear.type === "arc3d") {
+      const steps = 32;
+      const ptsOut = [], ptsIn = [], wOut = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const pitch = smear.pitchStart + (smear.pitchEnd - smear.pitchStart) * t;
+        const yaw = smear.yawStart + (smear.yawEnd - smear.yawStart) * t;
+        const d = dir3(pitch, yaw);
+        const swell = Math.pow(Math.sin(t * Math.PI * 0.90), 0.72);
+        const ro = smear.rOut * (0.94 + 0.06 * swell);
+        const ri = ro - (ro - smear.rIn) * Math.max(0.06, swell);
+        const wo = add3(origin, scale3(d, ro));
+        wOut.push(wo);
+        ptsOut.push(project3(wo));
+        ptsIn.push(project3(add3(origin, scale3(d, ri))));
+      }
+
+      for (let i = 0; i < steps; i++) {
+        const t = (i + 0.5) / steps;
+        const o1 = ptsOut[i], o2 = ptsOut[i + 1], n1 = ptsIn[i], n2 = ptsIn[i + 1];
+        queue.push({
+          z: (wOut[i].z + wOut[i + 1].z) * 0.5,
+          draw: ctx => {
+            ctx.save();
+            ctx.globalAlpha = (smear.blade ? 0.44 : 0.54) * intensity;
+            ctx.fillStyle = pal.smearSweep;
+            ctx.beginPath();
+            ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y); ctx.lineTo(n2.x, n2.y); ctx.lineTo(n1.x, n1.y);
+            ctx.closePath();
+            ctx.fill();
+
+            if (t > 0.14) {
+              ctx.globalAlpha = (0.70 + 0.25 * t) * intensity;
+              ctx.strokeStyle = pal.smearCore;
+              [0.95, 0.78, 0.58].forEach((f, idx) => {
+                ctx.lineWidth = (idx === 0 ? 4.0 : 2.1) * ((o1.sc + o2.sc) * 0.5);
+                ctx.beginPath();
+                ctx.moveTo(n1.x + (o1.x - n1.x) * f, n1.y + (o1.y - n1.y) * f);
+                ctx.lineTo(n2.x + (o2.x - n2.x) * f, n2.y + (o2.y - n2.y) * f);
+                ctx.stroke();
+              });
+            }
+            if (t > 0.30) {
+              ctx.globalAlpha = (smear.blade ? 0.78 : 0.42) * intensity;
+              ctx.strokeStyle = smear.blade ? pal.bladeEdge : pal.smearGlint;
+              ctx.lineWidth = (smear.blade ? 2.6 : 2.0) * o2.sc;
+              ctx.beginPath(); ctx.moveTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y); ctx.stroke();
+            }
+            ctx.restore();
+          }
+        });
+      }
+    }
+  }
+}
+
+function renderRigCore(ctx, pose, smearList, isGhost) {
+  const { w, p } = solvePose3D(pose);
+  const pal = SPRITE_DATA.palette;
+  const queue = [];
+  const push = (z, fn) => queue.push({ z, draw: fn });
+
+  if (!isGhost) enqueueSmear3D(queue, smearList, w);
+
+  // Left Leg (Quadriceps/Hamstring + Patella + Calf/Achilles + Articulated Foot)
+  push((w.hipL.z + w.lKnee.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.hipL, p.lKnee, 18.0, 10.2, 6.2, 3.2, 0.38, 0.44); });
+  push((w.lKnee.z + w.lAnk.z) * 0.5, c => {
+    c.fillStyle = pal.silhouette;
+    drawAnatomicalLimb3D(c, p.lKnee, p.lAnk, 10.2, 6.6, 0.8, 7.2, 0.42, 0.28);
+    drawJointCap3D(c, p.hipL, p.lKnee, p.lAnk, 10.2, 0.28);
+  });
+  push(w.lAnk.z + 2, c => { c.fillStyle = pal.silhouette; drawFoot3D(c, w.lAnk, p.lAnk, pose.lFootP, pose.lFootY, pose.lPlanted, pose.ballPivot); });
+
+  // Right Leg
+  push((w.hipR.z + w.rKnee.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.hipR, p.rKnee, 18.2, 10.2, 6.5, 3.2, 0.38, 0.44); });
+  push((w.rKnee.z + w.rAnk.z) * 0.5, c => {
+    c.fillStyle = pal.silhouette;
+    drawAnatomicalLimb3D(c, p.rKnee, p.rAnk, 10.2, 6.6, 0.8, 7.4, 0.42, 0.28);
+    drawJointCap3D(c, p.hipR, p.rKnee, p.rAnk, 10.2, 0.28);
+  });
+  push(w.rAnk.z + 2, c => { c.fillStyle = pal.silhouette; drawFoot3D(c, w.rAnk, p.rAnk, pose.rFootP, pose.rFootY, pose.rPlanted, false); });
+
+  // Left Arm (Deltoid/Biceps + Olecranon + Brachioradialis/Wrist + Hand)
+  push((w.shL.z + w.lElb.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.shL, p.lElb, 12.6, 8.2, 3.2, 2.4, 0.46, 0.46); });
+  push((w.lElb.z + w.lWrs.z) * 0.5, c => {
+    c.fillStyle = pal.silhouette;
+    drawAnatomicalLimb3D(c, p.lElb, p.lWrs, 8.4, 5.2, 3.0, 2.0, 0.28, 0.30);
+    drawJointCap3D(c, p.shL, p.lElb, p.lWrs, 8.2, 0.36);
+  });
+  push(w.lWrs.z + 2, c => { c.fillStyle = pal.silhouette; drawHand3D(c, p.lWrs, p.lElb, p.lWrs.sc, pose.lHand); });
+
+  // Right Arm
+  push((w.shR.z + w.rElb.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawAnatomicalLimb3D(c, p.shR, p.rElb, 12.8, 8.4, 3.2, 2.4, 0.46, 0.46); });
+  push((w.rElb.z + w.rWrs.z) * 0.5, c => {
+    c.fillStyle = pal.silhouette;
+    drawAnatomicalLimb3D(c, p.rElb, p.rWrs, 8.4, 5.2, 3.0, 2.0, 0.28, 0.30);
+    drawJointCap3D(c, p.shR, p.rElb, p.rWrs, 8.4, 0.36);
+  });
+  push(w.rWrs.z + 2, c => { c.fillStyle = pal.silhouette; drawHand3D(c, p.rWrs, p.rElb, p.rWrs.sc, pose.rHand); });
+
+  // Katana (when drawn in Special 7)
+  if (pose.katanaDrawn && w.katTip) {
+    push((w.rWrs.z + w.katTip.z) * 0.5 + 1, c => drawKatana3D(c, p.rWrs, p.katTip, isGhost));
+  }
+
+  // Torso, Head, Dual-Tail Waist Sash, Scabbard
+  push((w.pelvis.z + w.shoulder.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawTorso3D(c, p, pose.pelvisYaw, pose.spineTwist); });
+  push(w.neckTop.z + 1, c => { c.fillStyle = pal.silhouette; drawHead3D(c, p.neckTop, pose.headPitch, pose.headYaw); });
+  push((w.hipL.z + w.sashTip.z) * 0.5, c => { c.fillStyle = pal.silhouette; drawSash3D(c, p.hipL, p.sashTip, p.sashTip2); });
+  push((w.hipL.z + w.scabTip.z) * 0.5, c => drawScabbard3D(c, w.hipL, w.scabTip, p.hipL, p.scabTip, isGhost));
+
+  queue.sort((a, b) => a.z - b.z);
+  for (const item of queue) item.draw(ctx);
+}
+
+// Reusable offscreen buffer for uniform low-visibility transparent trail ghosts (zero joint-overlap seams)
+const ghostCanvas = document.createElement("canvas");
+ghostCanvas.width = 512;
+ghostCanvas.height = 512;
+const gCtx = ghostCanvas.getContext("2d");
+
+function drawCharacterFrame3D(ctx, attack, frame, offsetX, offsetY, renderGhosts = true) {
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+
+  if (renderGhosts && frame.ghosts && frame.ghosts.length > 0) {
+    for (const g of frame.ghosts) {
+      const refFrame = attack.frames[g.frame] || frame;
+      const gPose = Object.assign({}, refFrame.pose);
+      if (g.poseDelta) {
+        for (const k of Object.keys(g.poseDelta)) gPose[k] = (gPose[k] || 0) + g.poseDelta[k];
+      }
+      if (g.dx) gPose.rootX = (gPose.rootX || 0) + g.dx;
+      if (g.dy) gPose.airY = (gPose.airY || 0) + g.dy;
+      if (g.dz) gPose.rootZ = (gPose.rootZ || 0) + g.dz;
+
+      gCtx.clearRect(0, 0, 512, 512);
+      renderRigCore(gCtx, gPose, null, true);
+
+      ctx.save();
+      ctx.globalAlpha = g.alpha != null ? g.alpha : 0.15;
+      ctx.drawImage(ghostCanvas, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  const smearList = frame.smears || (frame.smear ? [frame.smear] : null);
+  renderRigCore(ctx, frame.pose, smearList, false);
+  ctx.restore();
+}
+
+function renderSpriteSheet(canvas, attack) {
+  const P = SPRITE_DATA.projection;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = SPRITE_DATA.palette.background;
+  ctx.fillRect(0, 0, attack.sheetSize.w, attack.sheetSize.h);
+  attack.frames.forEach((frame, i) => drawCharacterFrame3D(ctx, attack, frame, i * P.frameWidth, 0, true));
+}
+
+function downloadCanvas(canvas, filename) {
+  const a = document.createElement("a");
+  a.download = filename;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+}
+
+const sheetsContainer = document.getElementById("sheetsContainer");
+const previewSelector = document.getElementById("previewSelector");
+const previewInfo = document.getElementById("previewInfo");
+const sheetCanvases = [];
+
+SPRITE_DATA.attacks.forEach((atk, idx) => {
+  const card = document.createElement("div");
+  card.className = "sheet-card" + (atk.weight === "special" ? " special-card" : "");
+  const td = atk.tekkenData;
+  const head = document.createElement("div");
+  head.className = "sheet-head";
+  head.innerHTML = `
+    <div>
+      <div class="sheet-title">${atk.name}<span class="tag ${atk.weight}">${atk.weight}</span><span class="tag frames">${atk.frameCount}F</span><span class="tag input">${atk.input}</span></div>
+      <div class="sheet-meta">${atk.inspiration} · i${td.startupF} (${td.hitLevel}) · ${td.properties.join(" · ")} · ${atk.sheetSize.w}×${atk.sheetSize.h}</div>
+    </div>
+  `;
+  const dlBtn = document.createElement("button");
+  dlBtn.textContent = "Download PNG";
+  head.appendChild(dlBtn);
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "sheet-canvas";
+  canvas.width = atk.sheetSize.w;
+  canvas.height = atk.sheetSize.h;
+  renderSpriteSheet(canvas, atk);
+
+  dlBtn.onclick = () => downloadCanvas(canvas, atk.filename);
+  sheetCanvases.push({ canvas, filename: atk.filename });
+
+  card.appendChild(head);
+  card.appendChild(canvas);
+  sheetsContainer.appendChild(card);
+
+  const pBtn = document.createElement("button");
+  if (atk.weight === "special") pBtn.className = "special-btn";
+  pBtn.textContent = `${idx + 1}. [${atk.frameCount}F] ${atk.input}`;
+  pBtn.title = atk.name;
+  pBtn.onclick = () => selectPreview(idx);
+  previewSelector.appendChild(pBtn);
+});
+
+document.getElementById("btnDownloadAll").onclick = () => {
+  sheetCanvases.forEach((item, i) => setTimeout(() => downloadCanvas(item.canvas, item.filename), i * 240));
+};
+document.getElementById("btnDownloadJson").onclick = () => {
+  const blob = new Blob([JSON.stringify(SPRITE_DATA, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.download = "shadow_ronin_13_moves_3d.json";
+  a.href = URL.createObjectURL(blob);
+  a.click();
+};
+document.getElementById("btnCopyJson").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(SPRITE_DATA, null, 2));
+    const btn = document.getElementById("btnCopyJson");
+    btn.textContent = "Copied!";
+    setTimeout(() => { btn.textContent = "Copy JSON"; }, 1400);
+  } catch (e) {}
+};
+
+// Interactive Preview Transport
+let activeAttackIdx = 0;
+let activeFrameIdx = 0;
+let isPlaying = true;
+let speedMult = 1.0;
+let useMicroStops = true;
+let showGhosts = true;
+let onionSkin = false;
+let showGuide = true;
+let lastTick = performance.now();
+
+const previewCanvas = document.getElementById("previewCanvas");
+const pCtx = previewCanvas.getContext("2d");
+
+function renderPreview() {
+  const atk = SPRITE_DATA.attacks[activeAttackIdx];
+  const frame = atk.frames[activeFrameIdx];
+  pCtx.fillStyle = SPRITE_DATA.palette.background;
+  pCtx.fillRect(0, 0, 512, 512);
+
+  if (onionSkin && activeFrameIdx > 0) {
+    pCtx.save();
+    pCtx.globalAlpha = 0.22;
+    drawCharacterFrame3D(pCtx, atk, atk.frames[activeFrameIdx - 1], 0, 0, false);
+    pCtx.restore();
+  }
+
+  drawCharacterFrame3D(pCtx, atk, frame, 0, 0, showGhosts);
+
+  if (showGuide) {
+    const { p } = solvePose3D(frame.pose);
+    pCtx.save();
+    pCtx.strokeStyle = "rgba(255,255,255,0.24)";
+    pCtx.lineWidth = 1;
+    pCtx.beginPath(); pCtx.moveTo(20, 446); pCtx.lineTo(492, 446); pCtx.stroke();
+
+    // Subtle 3D skeletal rig debug overlay
+    const link = (a, b, col) => {
+      pCtx.strokeStyle = col;
+      pCtx.beginPath(); pCtx.moveTo(a.x, a.y); pCtx.lineTo(b.x, b.y); pCtx.stroke();
+    };
+    pCtx.lineWidth = 1.25;
+    link(p.pelvis, p.shoulder, "rgba(156,212,255,0.55)");
+    link(p.hipL, p.lKnee, "rgba(167,232,190,0.55)");
+    link(p.lKnee, p.lAnk, "rgba(167,232,190,0.55)");
+    link(p.hipR, p.rKnee, "rgba(255,190,115,0.75)");
+    link(p.rKnee, p.rAnk, "rgba(255,190,115,0.75)");
+    if (p.katTip) link(p.rWrs, p.katTip, "rgba(255,220,160,0.75)");
+
+    pCtx.fillStyle = "rgba(13,18,25,0.82)";
+    pCtx.fillRect(14, 14, 272, 48);
+    pCtx.fillStyle = "#e7ecf2";
+    pCtx.font = "bold 13px system-ui, sans-serif";
+    const stopTxt = (useMicroStops && frame.hitstopMs) ? ` · HITSTOP +${frame.hitstopMs}ms` : "";
+    pCtx.fillText(`F${activeFrameIdx + 1}/${atk.frameCount} · ${frame.phase.toUpperCase()}${stopTxt}`, 24, 34);
+    pCtx.font = "11.5px system-ui, sans-serif";
+    pCtx.fillStyle = atk.weight === "special" ? "#ffd49c" : "#9cd4ff";
+    pCtx.fillText(`${atk.input} · ${atk.tekkenData.hitLevel} · ${frame.durationMs}ms`, 24, 51);
+    pCtx.restore();
+  }
+}
+
+function selectPreview(idx) {
+  activeAttackIdx = idx;
+  activeFrameIdx = 0;
+  lastTick = performance.now();
+  [...previewSelector.children].forEach((b, i) => b.classList.toggle("active", i === idx));
+  const atk = SPRITE_DATA.attacks[idx];
+  previewInfo.textContent = `${atk.name} · ${atk.input} · ${atk.frameCount}F (${atk.weight.toUpperCase()}) · ${atk.tekkenData.properties.join(" · ")}`;
+  renderPreview();
+}
+
+function togglePlayPause() {
+  isPlaying = !isPlaying;
+  const btn = document.getElementById("btnPlayPause");
+  btn.textContent = isPlaying ? "Pause" : "Play";
+  btn.classList.toggle("active", isPlaying);
+  lastTick = performance.now();
+}
+
+function stepFrame(dir) {
+  isPlaying = false;
+  const btn = document.getElementById("btnPlayPause");
+  btn.textContent = "Play";
+  btn.classList.remove("active");
+  const len = SPRITE_DATA.attacks[activeAttackIdx].frames.length;
+  activeFrameIdx = (activeFrameIdx + dir + len) % len;
+  renderPreview();
+}
+
+document.getElementById("btnPlayPause").onclick = togglePlayPause;
+document.getElementById("btnPrev").onclick = () => stepFrame(-1);
+document.getElementById("btnNext").onclick = () => stepFrame(1);
+
+document.querySelectorAll(".spd-btn").forEach(btn => {
+  btn.onclick = () => {
+    speedMult = parseFloat(btn.dataset.spd);
+    document.querySelectorAll(".spd-btn").forEach(b => b.classList.toggle("active", b === btn));
+  };
+});
+
+document.getElementById("btnMicroStop").onclick = () => {
+  useMicroStops = !useMicroStops;
+  const b = document.getElementById("btnMicroStop");
+  b.textContent = `Micro-Stops: ${useMicroStops ? "ON" : "OFF"}`;
+  b.classList.toggle("active", useMicroStops);
+  renderPreview();
+};
+document.getElementById("btnGhosts").onclick = () => {
+  showGhosts = !showGhosts;
+  const b = document.getElementById("btnGhosts");
+  b.textContent = `Trail Ghosts: ${showGhosts ? "ON" : "OFF"}`;
+  b.classList.toggle("active", showGhosts);
+  renderPreview();
+};
+document.getElementById("btnOnion").onclick = () => {
+  onionSkin = !onionSkin;
+  const b = document.getElementById("btnOnion");
+  b.textContent = `Onion Skin: ${onionSkin ? "ON" : "OFF"}`;
+  b.classList.toggle("active", onionSkin);
+  renderPreview();
+};
+document.getElementById("btnDebug").onclick = () => {
+  showGuide = !showGuide;
+  const b = document.getElementById("btnDebug");
+  b.textContent = `3D Rig Debug: ${showGuide ? "ON" : "OFF"}`;
+  b.classList.toggle("active", showGuide);
+  renderPreview();
+};
+
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); stepFrame(-1); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); stepFrame(1); }
+  else if (e.code === "ArrowUp") { e.preventDefault(); selectPreview((activeAttackIdx - 1 + SPRITE_DATA.attacks.length) % SPRITE_DATA.attacks.length); }
+  else if (e.code === "ArrowDown") { e.preventDefault(); selectPreview((activeAttackIdx + 1) % SPRITE_DATA.attacks.length); }
+});
+
+function tickPreview(now) {
+  if (isPlaying) {
+    const atk = SPRITE_DATA.attacks[activeAttackIdx];
+    const frame = atk.frames[activeFrameIdx];
+    const microStop = useMicroStops ? (frame.hitstopMs || 0) : 0;
+    const interval = ((frame.durationMs + microStop) * 1.35) / speedMult;
+    if (now - lastTick >= interval) {
+      activeFrameIdx = (activeFrameIdx + 1) % atk.frames.length;
+      lastTick = now;
+      renderPreview();
+    }
+  }
+  requestAnimationFrame(tickPreview);
+}
+
+selectPreview(0);
+requestAnimationFrame(tickPreview);
+</script>
+</body>
+</html>

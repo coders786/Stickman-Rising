@@ -23,6 +23,10 @@
 import { keyframe, makeClip, Clip } from './animator'
 import { PoseInput } from './pose'
 import { PLAYER_SPEC } from './skeleton'
+import {
+  SHADOW_AirJump_CLIP, SHADOW_Backpedal_CLIP, SHADOW_Brake_CLIP, SHADOW_CombatIdle_CLIP,
+  SHADOW_Idle_CLIP, SHADOW_Jump_CLIP, SHADOW_JumpLeap_CLIP, SHADOW_Land_CLIP, SHADOW_Run_CLIP,
+} from './shadow-clips'
 
 /** swaps left/right LEG channels only — the arms keep their authored
  * channels (the sword stays in the right hand across both strides). */
@@ -99,25 +103,7 @@ const RONIN_REST: PoseInput = {
   hipL: -.32, kneeL: -.34, footL: -.08,
   pelvisYaw: .15, chestYaw: -.16, armLz: -.07, armRz: .04,
 }
-export const IDLE_CLIP: Clip = makeClip('idle', [
-  keyframe(0, RONIN_REST, 'inOutSine'),
-  // shL/elL re-solved for the 42-unit arm so the off-hand stays on the
-  // saya (hand target 7,29 preserved; see humanFreeArm).
-  keyframe(.85,{...RONIN_REST,rootX:2.12,rootY:3.05,rootRot:.116,
-    spine:.03,head:-.057,chestYaw:-.155,shL:.976,elL:-1.573},'inOutSine'),
-  keyframe(1.75,{...RONIN_REST,rootX:2.25,rootY:2.6,rootRot:.11,
-    spine:.038,head:-.06,pelvisYaw:.143,chestYaw:-.142,
-    shR:.105,elR:-.59,shL:.984,elL:-1.589},'inOutSine'),
-  keyframe(2.55,{...RONIN_REST,rootX:2.28,rootY:2.65,rootRot:.112,
-    spine:.035,head:-.058,pelvisYaw:.14,chestYaw:-.145,
-    shR:.11,elR:-.60,shL:.993,elL:-1.597},'inOutSine'),
-  keyframe(3.65,{...RONIN_REST,rootX:1.88,rootY:3.48,rootRot:.124,
-    spine:.022,head:-.053,pelvisYaw:.154,chestYaw:-.166,
-    shR:.13,elR:-.55,shL:.964,elL:-1.550},'inOutSine'),
-  keyframe(4.5,{...RONIN_REST,rootX:1.92,rootY:3.4,rootRot:.122,
-    spine:.023,head:-.054,chestYaw:-.164,shL:.959,elL:-1.554},'inOutSine'),
-  keyframe(5.4, RONIN_REST, 'inOutSine'),
-], true)
+export const IDLE_CLIP: Clip = SHADOW_Idle_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 IDLE_CLIP.interpolation = 'monotone'
 
 /* ------------------------------- IDLE FLOURISHES --------------------- */
@@ -312,7 +298,7 @@ const runFrames = [
   keyframe(RUN_DUR, RUN_Q[0], 'inOutSine'),
 ]
 
-export const RUN_CLIP: Clip = makeClip('run', runFrames, true)
+export const RUN_CLIP: Clip = SHADOW_Run_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 /* ------------------------------- SPRINT ------------------------------ */
 
@@ -445,32 +431,7 @@ export const COMBAT_STEP_CLIP: Clip = makeClip('combatStep', [
 
 /* Coiled Iai / Battō ready stance: bladed profile, knees spring-loaded,
  * right hand gripped on tsuka, left locking the saya mouth. Zero zombie reach. */
-export const COMBAT_IDLE_CLIP: Clip = makeClip('combatIdle', [
-  keyframe(0, {
-    rootRot: 0.10, rootY: 4.0, spine: 0.015, head: -0.01,
-    hipR: 0.40, kneeR: -0.60, footR: 0.10,
-    hipL: -0.30, kneeL: -0.46, footL: 0.08,
-    shR: 0.16, elR: -0.62, wrR: 1.25,
-    shL: 0.08, elL: -0.75, wrL: -0.20,
-    pelvisYaw: 0.22, chestYaw: -0.12, armRz: 0.10, armLz: -0.08,
-  }, 'inOutSine'),
-  keyframe(0.9, { // subtle coiled weight shift onto rear leg
-    rootRot: 0.095, rootY: 4.3, spine: 0.012, head: -0.01,
-    hipR: 0.36, kneeR: -0.58, footR: 0.08,
-    hipL: -0.32, kneeL: -0.45, footL: 0.06,
-    shR: 0.15, elR: -0.63, wrR: 1.24,
-    shL: 0.07, elL: -0.76, wrL: -0.20,
-    pelvisYaw: 0.20, chestYaw: -0.10,
-  }, 'inOutSine'),
-  keyframe(1.8, { // return smoothly
-    rootRot: 0.10, rootY: 4.0, spine: 0.015, head: -0.01,
-    hipR: 0.40, kneeR: -0.60, footR: 0.10,
-    hipL: -0.30, kneeL: -0.46, footL: 0.08,
-    shR: 0.16, elR: -0.62, wrR: 1.25,
-    shL: 0.08, elL: -0.75, wrL: -0.20,
-    pelvisYaw: 0.22, chestYaw: -0.12, armRz: 0.10, armLz: -0.08,
-  }, 'inOutSine'),
-], true)
+export const COMBAT_IDLE_CLIP: Clip = SHADOW_CombatIdle_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 /* ------------------------------- BACKPEDAL --------------------------- */
 
@@ -495,40 +456,12 @@ const BACK_Q: PoseInput[] = [
 ]
 
 const BACK_DUR = 0.56
-export const BACKPEDAL_CLIP: Clip = makeClip('backpedal', [
-  keyframe(0, BACK_Q[0], 'inOutCubic'),
-  keyframe(BACK_DUR * 0.25, BACK_Q[1], 'inOutSine'),
-  keyframe(BACK_DUR * 0.55, mirrorLegs(BACK_Q[0]), 'inOutCubic'),
-  keyframe(BACK_DUR * 0.8, mirrorLegs(BACK_Q[1]), 'inOutSine'),
-  keyframe(BACK_DUR, BACK_Q[0], 'inOutCubic'),
-], true)
+export const BACKPEDAL_CLIP: Clip = SHADOW_Backpedal_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 /* ------------------------------- BRAKE ------------------------------- */
 
 /* One-shot hard stop: deceleration sinks into knees, posture recovers to upright. */
-export const BRAKE_CLIP: Clip = makeClip('brake', [
-  keyframe(0, {
-    rootRot: -0.08, rootY: 3.2, spine: -0.01, head: 0.04,
-    hipR: 0.45, kneeR: -0.68, footR: 0.22,
-    hipL: -0.28, kneeL: -0.48, footL: -0.04,
-    shR: 0.18, elR: -0.65, wrR: 1.25,
-    shL: 0.10, elL: -0.78,
-  }, 'outQuad'),
-  keyframe(0.12, {
-    rootRot: -0.01, rootY: 2.2, spine: 0.01, head: 0.0,
-    hipR: 0.32, kneeR: -0.52, footR: 0.14,
-    hipL: -0.22, kneeL: -0.42, footL: 0.04,
-    shR: 0.15, elR: -0.58, wrR: 1.20,
-    shL: 0.06, elL: -0.62,
-  }, 'inOutCubic'),
-  keyframe(0.24, {
-    rootRot: 0.0, rootY: 1.0, spine: 0.0, head: 0.0,
-    hipR: 0.18, kneeR: -0.28, footR: 0.08,
-    hipL: -0.16, kneeL: -0.26, footL: 0.06,
-    shR: 0.12, elR: -0.52, wrR: 1.18,
-    shL: 0.04, elL: -0.45,
-  }, 'outCubic'),
-])
+export const BRAKE_CLIP: Clip = SHADOW_Brake_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 /** Seven explicit deceleration exposures: catch, load, absorb, rebound,
  * settle, follow-through, rest. The hands counterbalance rather than freeze. */
@@ -569,100 +502,19 @@ STOP_CLIP.interpolation='monotone'
  *   · LAND      deep squat absorb, both hands reaching down past the knees
  * Jump velocity (JUMP_V in player.ts) clears ≈ 2.5× hip height — a REAL
  * athletic jump. */
-export const JUMP_CLIP: Clip = makeClip('jump', [
-  keyframe(0, { // TAKEOFF — triple extension: BOTH HANDS thrown high
-    rootRot: 0.3, rootY: -2, spine: 0.1, head: -0.24,
-    hipR: 0.85, kneeR: -1.55, footR: 0.32,
-    hipL: -0.55, kneeL: -0.25, footL: -0.1,
-    shR: 1.85, elR: -1.05, wrR: 6.95,
-    shL: 1.65, elL: -1.10,
-    pelvisYaw: 0.08,
-  }, 'outQuad'),
-  keyframe(.065, {
-    rootRot:.24,rootY:-2.8,spine:.055,head:-.23,
-    hipR:.78,kneeR:-1.65,footR:.24,hipL:-.05,kneeL:-.75,footL:.08,
-    shR:1.75,elR:-.9,wrR:6.96,shL:1.5,elL:-1.0,
-    pelvisYaw:.06,chestYaw:-.025,
-  }, 'inOutSine'),
-  keyframe(0.16, { // RISE — arms sweep out toward the balance spread
-    rootRot: 0.18, rootY: -3, spine: 0.06, head: -0.18,
-    hipR: 0.55, kneeR: -1.5, footR: 0.18,
-    hipL: 0.32, kneeL: -1.05, footL: 0.22,
-    shR: 1.6, elR: -.75, wrR: 6.98,
-    shL: 1.25, elL: -.85, armLz: 0.45,
-  }, 'outCubic'),
-  keyframe(0.34, { // APEX — knees tuck high, hands level at the shoulders
-    rootRot: 0.12, rootY: -3.6, spine: 0.05, head: -0.14,
-    hipR: 0.6, kneeR: -1.9, footR: 0.1,
-    hipL: 0.45, kneeL: -1.75, footL: 0.16,
-    shR: 1.35, elR: -.80, wrR: 7.02,
-    shL: 1.05, elL: -.95, armLz: 0.3,
-  }, 'inOutCubic'),
-])
+export const JUMP_CLIP: Clip = SHADOW_Jump_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 /** running leap — initiated from a run: the momentum long-jump. Torso
  * drives forward over the boarding leg, trail leg sweeps back to FULL
  * extension, both hands swept down-back (airfoil drag) then flaring wide
  * at the arc top. */
-export const JUMP_LEAP_CLIP: Clip = makeClip('jumpLeap', [
-  keyframe(0, { // BOARDING — momentum converts through the drive leg
-    rootRot: 0.5, rootY: -1.5, spine: 0.04, head: -0.44,
-    hipR: 1.0, kneeR: -0.9, footR: 0.28,
-    hipL: -0.85, kneeL: -0.2, footL: -0.18,
-    shR: -0.5, elR: -0.4, wrR: 5.05,
-    shL: -0.35, elL: -0.5,
-    pelvisYaw: 0.14, chestYaw: -0.08,
-  }, 'outQuad'),
-  keyframe(.085, { // passing knee; no frozen long-jump split
-    rootRot:.57,rootY:-2.1,spine:.04,head:-.50,
-    hipR:1.12,kneeR:-1.15,footR:.22,hipL:-.8,kneeL:-.45,footL:-.12,
-    shR:-.35,elR:-.85,wrR:5.08,shL:-.20,elL:-1.05,
-    pelvisYaw:.12,chestYaw:-.07,
-  }, 'inOutSine'),
-  keyframe(0.2, { // FLIGHT — the long horizontal body, hands flat down-back
-    rootRot: 0.62, rootY: -2.6, spine: 0.04, head: -0.56,
-    hipR: 1.25, kneeR: -0.5, footR: 0.3,
-    hipL: -.95, kneeL: -0.30, footL: -0.22,
-    shR: -.4, elR: -.8, wrR: 5.1,
-    shL: -.25, elL: -1.0,
-    pelvisYaw: 0.1, chestYaw: -0.06,
-  }, 'outCubic'),
-  keyframe(0.42, { // ARC TOP — hands flare wide, lead knee reaches for landing
-    rootRot: 0.5, rootY: -3, spine: 0.04, head: -0.44,
-    hipR: 0.9, kneeR: -0.85, footR: 0.2,
-    hipL: -0.7, kneeL: -0.5, footL: -0.1,
-    shR: 1.4, elR: -0.3, wrR: 5.4,
-    shL: 1.2, elL: -0.4, armLz: 0.4,
-  }, 'inOutCubic'),
-])
+export const JUMP_LEAP_CLIP: Clip = SHADOW_JumpLeap_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 /** air jump (double jump) — the mid-air redirect: the body COILS, then the
  * legs scissor (lead kicks forward, trail stamps down = the boost) while
  * BOTH HANDS slap down past the hips — Ghost of Tsushima / DMC flip read
  * without the flip. */
-export const AIR_JUMP_CLIP: Clip = makeClip('airJump', [
-  keyframe(0, { // COIL — everything folds in the air
-    rootRot: 0.16, rootY: -2.5, spine: 0.06, head: -0.14,
-    hipR: 0.6, kneeR: -1.8, footR: 0.12,
-    hipL: 0.45, kneeL: -1.65, footL: 0.16,
-    shR: 2.3, elR: -0.3, wrR: 6.95,
-    shL: 2.1, elL: -0.35,
-  }, 'outQuad'),
-  keyframe(0.12, { // BOOST — leg scissor + the two-hand DOWN-slap
-    rootRot: 0.22, rootY: -2.8, spine: 0.08, head: -0.16,
-    hipR: 1.05, kneeR: -0.45, footR: 0.25,
-    hipL: -0.6, kneeL: -0.25, footL: -0.15,
-    shR: 0.55, elR: -0.25, wrR: 6.4,
-    shL: 0.4, elL: -0.3,
-  }, 'outCubic'),
-  keyframe(0.32, { // SETTLE — arms flare into the fall spread
-    rootRot: 0.14, rootY: -3, spine: 0.05, head: -0.12,
-    hipR: 0.75, kneeR: -1.15, footR: 0.18,
-    hipL: -0.2, kneeL: -0.9, footL: 0.2,
-    shR: 1.85, elR: -0.3, wrR: 6.85,
-    shL: 1.7, elL: -0.35, armLz: 0.35,
-  }, 'inOutCubic'),
-])
+export const AIR_JUMP_CLIP: Clip = SHADOW_AirJump_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 export const FALL_CLIP: Clip = makeClip('fall', [
   keyframe(0, { // opens FROM the apex tuck (continuity with the jump family)
@@ -688,44 +540,7 @@ export const FALL_CLIP: Clip = makeClip('fall', [
   }, 'inOutCubic'),
 ], true)
 
-export const LAND_CLIP: Clip = makeClip('land', [
-  keyframe(0,{ // PRE-CONTACT: feet reach, hips remain above them
-    rootY:-.8,rootRot:.16,spine:.04,head:-.16,
-    hipR:.18,kneeR:-.5,footR:.18,hipL:-.28,kneeL:-.46,footL:.2,
-    shR:1.35,elR:-.55,wrR:6.35,shL:1.05,elL:-.65,armLz:.2,
-  },'inQuad'),
-  keyframe(.025,{ // BALL-OF-FOOT CONTACT: fast impact exposure; ankles and
-    // knees yield together before the slower maximum-compression drawing
-    rootY:5.1,rootRot:.24,spine:.055,head:-.23,
-    hipR:.44,kneeR:-1.02,footR:.25,hipL:-.4,kneeL:-.96,footL:.24,
-    shR:1.12,elR:-.7,wrR:6.28,shL:.88,elL:-.8,armLz:.16,
-  },'outQuad'),
-  keyframe(.06,{ // ABSORB: knees track over toes, pelvis descends vertically
-    rootY:5.4,rootRot:.28,spine:.07,head:-.27,
-    hipR:.5,kneeR:-1.2,footR:.22,hipL:-.44,kneeL:-1.12,footL:.2,
-    shR:.78,elR:-.9,wrR:6.16,shL:.58,elL:-1.0,armLz:.12,
-  },'outCubic'),
-  keyframe(.105,{ // MAX COMPRESSION: no folded-waist snap; head stays level
-    rootY:7.2,rootRot:.31,spine:.065,head:-.3,
-    hipR:.58,kneeR:-1.48,footR:.18,hipL:-.5,kneeL:-1.38,footL:.18,
-    shR:.6,elR:-1.05,wrR:6.08,shL:.45,elL:-1.12,armLz:.1,
-  },'inOutSine'),
-  keyframe(.155,{ // STABILIZE: compression holds one drawing before rebound
-    rootY:6.6,rootRot:.29,spine:.06,head:-.28,
-    hipR:.55,kneeR:-1.38,footR:.17,hipL:-.47,kneeL:-1.3,footL:.17,
-    shR:.68,elR:-.98,wrR:6.12,shL:.5,elL:-1.06,armLz:.1,
-  },'inOutSine'),
-  keyframe(.23,{ // EXTEND: glutes raise pelvis; arms recover after the core
-    rootY:3.5,rootRot:.22,spine:.05,head:-.21,
-    hipR:.43,kneeR:-.92,footR:.14,hipL:-.39,kneeL:-.86,footL:.14,
-    shR:.88,elR:-.78,wrR:6.23,shL:.58,elL:-.9,armLz:.08,
-  },'outCubic'),
-  keyframe(.34,{ // READY: weight remains athletic, never pops ramrod upright
-    rootY:1.5,rootRot:.14,spine:.04,head:-.13,
-    hipR:.34,kneeR:-.58,footR:.12,hipL:-.31,kneeL:-.54,footL:.12,
-    shR:1.08,elR:-.55,wrR:6.34,shL:.62,elL:-.76,
-  },'outCubic'),
-])
+export const LAND_CLIP: Clip = SHADOW_Land_CLIP /* SHADOW SET — the uploaded Shadow Ronin locomotion port (anim/shadow-clips.ts) */
 
 /* ------------------------------- SHEATHE / DRAW --------------------- */
 
