@@ -3294,6 +3294,13 @@ export class Player {
             // keep h1 → h2 → h3 untouched.
             if (this.grounded && ax !== 0 && Math.sign(ax) !== this.face && def.chain.includes('scissor')) {
               next = 'scissor'
+            } else if (this.grounded && ay < -0.4 && def.chain.includes('hishoGiri')) {
+              // THE SOARING ROUTE: up-held heavy mid-chain leaps into HISHO
+              // GIRI (the jumping spin slash — two level passes over one
+              // airborne turn). Up owns the launcher on the light lane; on
+              // the heavy lane it was dead input mid-chain. Declared by
+              // l3/l4/h2; neutral heavies keep their h-chain.
+              next = 'hishoGiri'
             } else {
             // advance the heavy CHAIN (h1 → h2 → h3) like the light chain;
             // THE SHADOW RONIN SET: chains that declare srOmega (h3's own

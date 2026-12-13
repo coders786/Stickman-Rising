@@ -332,7 +332,7 @@ const l3: AttackDef = {
   trail: { start: 0.1, end: 0.33 },
   swingSfx: { t: 0.1, name: 'swing' },
   cancel: 0.33,
-  chain: ['l4', 'h1', 'h2', 'scissor', 'stabs', 'launcher', 'retreat'],
+  chain: ['l4', 'h1', 'h2', 'scissor', 'hishoGiri', 'stabs', 'launcher', 'retreat'],
   moveX: 110, moveXAt: 0.12,
   grip: 0.9,
   zArc: 0.5,
@@ -394,7 +394,7 @@ const l4: AttackDef = {
   trail: { start: 0.15, end: 0.41 },
   swingSfx: { t: 0.16, name: 'swing' },
   cancel: 0.37,
-  chain: ['l5', 'h2', 'stabs', 'launcher', 'srCross'],
+  chain: ['l5', 'h2', 'hishoGiri', 'stabs', 'launcher', 'srCross'],
   moveX: 90, moveXAt: 0.16,
   grip: 0.7,
   zArc: 0.55,
@@ -622,6 +622,115 @@ const scissor: AttackDef = {
     // plane to camera-side on cut 1, re-spears reversed on the riser
     // (stabs convention: one spec, the multiHit re-arms the second pass)
     a0: -1.35, a1: 1.15, y0: -0.35, y1: 0.3, e0: 0.5, e1: 0.9, band: 48,
+  },
+}
+
+/** HISHO GIRI (飛翔斬り) — the jumping spin slash: a rising takeoff into a
+ * full-turn horizontal double-cut. The leap loads off BOTH feet (the
+ * vertical axis was dead input on the heavy lane mid-chain — up owns the
+ * launcher only on a fresh light), the first pass rides the jump's rise,
+ * the wrap folds the blade across the chest mid-air, and the second pass
+ * completes the turn as the body settles. One multiHit window lands both
+ * crossings (re-arm 0.12 ≈ the wrap beat); the spin cuts through the
+ * plane, not a windmill: each pass is an authored level extension with an
+ * explicit ignition keyframe between coil and strike. Reached as an
+ * up-held heavy chain branch off the hook (l3), the elbow cut (l4) and
+ * TSUKI (h2); chains out to the air string while still aloft. */
+const hishoGiri: AttackDef = {
+  id: 'hishoGiri', label: 'HISHO GIRI', kind: 'heavy', requires: 'ground',
+  clip: makeClip('atk_hishoGiri', [
+    keyframe(0, GUARD, 'outQuad'),
+    // GAP-1 · anticipation: weight sinks and counter-winds away from the
+    // coming turn while the blade coils back-low along the hip
+    keyframe(0.05, {
+      rootRot: -0.1, rootY: 6.5,
+      hipR: -0.18, kneeR: -0.95, footR: 0.06,
+      hipL: -0.3, kneeL: -0.62, footL: 0.12,
+      shR: 0.28, elR: -0.95, wrR: -0.5, // sum ≈ −1.17 → blade back along the hip
+      shL: 0.45, elL: -1.0,
+      pelvisYaw: -0.32, chestYaw: 0.28,
+    }, 'outQuad'),
+    // LEAP LOAD: legs compress to their deepest, blade still coiled — the
+    // stillness beat before takeoff
+    keyframe(0.1, {
+      rootRot: -0.06, rootY: 8,
+      hipR: -0.25, kneeR: -1.25, footR: -0.04,
+      hipL: -0.35, kneeL: -1.0, footL: 0.02,
+      shR: 0.22, elR: -1.0, wrR: -0.55,
+      shL: 0.4, elL: -1.05,
+      pelvisYaw: -0.4, chestYaw: 0.34,
+    }, 'inOutCubic'),
+    // TAKEOFF: both legs drive hard, hips already unwinding into the turn
+    keyframe(0.14, {
+      rootRot: 0.08, rootY: -0.5,
+      hipR: 0.5, kneeR: -0.32, footR: -0.12,
+      hipL: -0.55, kneeL: -0.3, footL: -0.1,
+      shR: 0.35, elR: -0.75, wrR: -0.3, // blade still coiled — the whip is loaded
+      shL: 0.55, elL: -0.9,
+      pelvisYaw: -0.45, chestYaw: 0.38,
+    }, 'outExpo'),
+    // CUT 1 — the first level pass rides the jump's rise: full extension
+    // through the front at chest height, hips sweeping through the turn
+    keyframe(0.18, {
+      rootRot: 0.22, spine: 0.1, head: -0.2, rootY: 1.5,
+      hipR: 0.52, kneeR: -1.2, footR: -0.05, // legs tucked mid-air
+      hipL: -0.4, kneeL: -0.9, footL: 0.1,
+      shR: 1.35, elR: -0.05, wrR: 0.27, // sum ≈ 1.57 → dead level
+      shL: 1.1, elL: -0.5,
+      pelvisYaw: 0.3, chestYaw: -0.28,
+    }, 'outExpo'),
+    // WRAP — the blade folds across the chest as the turn carries past the
+    // target: the crossing beat the second cut loads from
+    keyframe(0.24, {
+      rootRot: 0.18, rootY: 2,
+      hipR: 0.45, kneeR: -1.1, footR: -0.04,
+      hipL: -0.5, kneeL: -0.85, footL: 0.12,
+      shR: 0.55, elR: -0.8, wrR: -1.15, // sum ≈ −1.4 → blade wrapped back-left
+      shL: 0.6, elL: -0.95,
+      pelvisYaw: 0.55, chestYaw: -0.5,
+    }, 'outCubic'),
+    // ignition 2: explicit midpoint — the reverse pass sweeps back through
+    // level (keeps the wrap→strike rip under the continuity budget)
+    keyframe(0.3, {
+      rootRot: -0.05, rootY: 1.2,
+      shR: 1.1, elR: -0.2, wrR: 0.67, // sum ≈ 1.57 → level again
+      shL: 0.9, elL: -0.62,
+      pelvisYaw: -0.08, chestYaw: 0.06,
+    }, 'outQuart'),
+    // CUT 2 — the reverse pass completes the turn: counter-rotation through
+    // the mirror level cut as the body settles toward the ground
+    keyframe(0.34, {
+      rootRot: -0.22, spine: -0.08, head: -0.14, rootY: 2.5,
+      hipR: 0.4, kneeR: -0.65, footR: 0.1,
+      hipL: -0.45, kneeL: -0.5, footL: 0.14,
+      shR: 1.3, elR: -0.1, wrR: 0.37, // sum ≈ 1.57 → level mirror pass
+      shL: 1.0, elL: -0.55,
+      pelvisYaw: -0.45, chestYaw: 0.4,
+    }, 'outExpo'),
+    // GAP-2 · follow-through: the blade decelerates high-out past the
+    // shoulder while the legs reach for the landing
+    keyframe(0.42, {
+      rootRot: -0.12, rootY: 4.5,
+      hipR: 0.45, kneeR: -0.45, footR: 0.12,
+      hipL: -0.4, kneeL: -0.4, footL: 0.16,
+      shR: 1.6, elR: 0.05, wrR: -0.05,
+      shL: 0.85, elL: -0.7,
+      pelvisYaw: -0.2, chestYaw: 0.18,
+    }, 'outCubic'),
+    keyframe(0.5, { ...GUARD, rootY: 2.4 }, 'inOutCubic'),
+  ]),
+  hit: { start: 0.16, end: 0.35, dmg: 9, stagger: 0.26, kb: 150, kbY: -60, hitstop: 0.06, shake: 0.22, heavy: true, multiHit: 0.12, pad: 8 },
+  trail: { start: 0.14, end: 0.38 },
+  swingSfx: { t: 0.13, name: 'swingHeavy' },
+  cancel: 0.4,
+  chain: ['a1', 'a2', 'h3', 'l1', 'launcher'],
+  moveX: 90, moveXAt: 0.15,
+  moveY: -250, moveYAt: 0.14, float: 0.82,
+  grip: 1, // both passes are two-handed
+  zArc: 0.7,
+  traj: { // SOARING family: the horizontal turn through depth — kissaki
+    // wraps behind → target plane → camera → behind, one pass per crossing
+    a0: 2.6, a1: 0.1, y0: -0.7, y1: 0.7, e0: 0.45, e1: 0.92, band: 48,
   },
 }
 
@@ -949,7 +1058,7 @@ const h2: AttackDef = {
   trail: { start: 0.18, end: 0.4 },
   swingSfx: { t: 0.2, name: 'swingHeavy' },
   cancel: 0.4,
-  chain: ['h3', 'stabs', 'l1', 'srViper'],
+  chain: ['h3', 'hishoGiri', 'stabs', 'l1', 'srViper'],
   moveX: 320, moveXAt: 0.2,
   grip: 1, // tsuki: the thrust is ALWAYS two-handed
   zArc: 0.85, // the thrust SPEARS the camera — full foreshortening
@@ -1902,7 +2011,7 @@ const slam: AttackDef = {
 
 export const ATTACKS: Record<string, AttackDef> = {
   l1, l2, l3, l4, l5, retreat, spin, stabs,
-  h1, h2, h3, launcher, risingGale, blenderCharge, stormFront, scissor,
+  h1, h2, h3, launcher, risingGale, blenderCharge, stormFront, scissor, hishoGiri,
   dashSlash, dashHeavy, powerArc, powerSlash, charged, riposte,
   a1, a2, a3, a4, dive, slam,
   /* empty-hand command moves — selected ONLY while sheathed
