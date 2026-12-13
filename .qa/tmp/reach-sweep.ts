@@ -37,7 +37,7 @@ function connect(id: string, gap: number, drawn: boolean) {
 }
 
 const GAPS = [34, 48, 60, 70, 80, 92]
-const IDS = ['l1', 'l2', 'l3', 'l4', 'l5', 'h1', 'h2', 'h3', 'launcher', 'spin', 'riposte', 'srIai', 'srCross', 'srVortex', 'shLiver', 'shJab', 'shCross']
+const IDS = ['l1', 'l2', 'l3', 'l4', 'l5', 'h1', 'h2', 'h3', 'launcher', 'spin', 'riposte', 'srIai', 'srCross', 'srVortex', 'shLiver', 'shJab', 'shCross', 'hishoGiri']
 for (const drawn of [true, false]) {
   console.log(drawn ? '--- ARMED (sword) ---' : '--- SHEATHED (fists) ---')
   for (const id of IDS) {
