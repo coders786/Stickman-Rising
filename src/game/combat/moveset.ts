@@ -2100,7 +2100,10 @@ function move(s: MoveSpec): AttackDef {
 const MOVES_SRC: MoveSpec[] = [
   /* ground light chain */
   { id: 'l1', label: 'KIZAMI JAB', kind: 'light', requires: 'ground', clip: JAB, limb: 'right',
-    hitStart: 0.095, hitEnd: 0.15, dmg: 10, kb: 95,
+    // pad 6: measured live contact slack is 5.4px from the nearest body
+    // sphere (.qa/unarmed-connect.ts) — 5 was 0.4px under tolerance and the
+    // jab is the strike every string opens with.
+    hitStart: 0.095, hitEnd: 0.15, dmg: 10, kb: 95, pad: 6,
     chain: ['sakugaJabCross', 'viperPalm'] },
   { id: 'l2', label: 'GYAKU CROSS', kind: 'light', requires: 'ground', clip: CROSS, limb: 'left',
     hitStart: 0.11, hitEnd: 0.20, dmg: 13, kb: 115,
@@ -2418,6 +2421,18 @@ for(const m of Object.values(MOVES)){
  * rate; the end keeps covering the contact beat and follow-through. */
 {const m=MOVES.omegaPalm
  m.hit={...m.hit,start:m.clip.dur*.37}}
+
+/* RISING DRAGON — same defect, vertical flavour. The uppercut's contact
+ * drawing puts the fist at its APEX, which for an uppercut is high above
+ * a standing body's head: traced live (.qa/tmp/launcher-trace.ts), the
+ * fist passes through the chest/head spheres during the RISE at t≈.05-.12,
+ * then is 90px over the head for the whole .193-.293 window the
+ * compression loop authored — the sheathed launcher dealt 0 damage at
+ * every standoff 34-92 (.qa/tmp/reach-sweep.ts: the one sheathed attack
+ * with no gap in its column). Re-anchor onto the rise-through beat. */
+{const m=MOVES.launcher
+ m.hit={...m.hit,start:.05,end:.16}
+ m.cancel=Math.max(m.hit.end+.045,Math.min(m.cancel,m.clip.dur*.82))}
 
 /* THE SHADOW RONIN SET — same omegaPalm defect, on the long 1.33 s
  * six-drawing sheets. The compression loop's dur*.46 anchor opens at
