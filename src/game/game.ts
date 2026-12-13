@@ -1,8 +1,8 @@
 import { graphicsTrace, traceStart, traceEnd } from '../debug/graphics-trace'
 import { markBoot } from '../lib/boot-timing'
-import { bridgeCityPlatesSettled, bridgeOpeningPlatesSettled, bridgePlate, discardPendingBridgePlates } from './stage/bridge-webp'
+import { bridgeCityPlatesSettled, bridgeOpeningPlatesSettled, bridgePlate, discardPendingBridgePlates, expirePendingBridgePlates } from './stage/bridge-webp'
 import { visiblePlateIndices } from './stage/bridge-plate-paint'
-import { bridgeSkyBasisSettled, discardPendingBridgeSky } from '../graphics/bridge/SkyBasis'
+import { bridgeSkyBasisSettled, discardPendingBridgeSky, expirePendingBridgeSky } from '../graphics/bridge/SkyBasis'
 import { ART_GRADES, BRIDGE_ART, type SceneArtOptions } from './world/art-grade'
 import { FLAT_LANE } from './stage/flat-lane'
 import {resolveEnemyHit,missedHit,parriedHit,rewardsConfirmedHit,type HitResolution} from './combat/hit-resolution'
@@ -60,6 +60,10 @@ const { left: ARENA_MIN, right: ARENA_MAX, entryX: ENTRY_X } = FLAT_LANE
 // the grade just because a transfer/driver is slow. No minimum.
 const OPENING_TOTAL_BUDGET_MS = 25_000
 const OPENING_GL_FALLBACK_MS = 12_000
+/** After degrading to the procedural Canvas path, an attempt that still
+ * cannot present a single frame falls back to run-unavailable at this extra
+ * grace — the loading screen never becomes an infinite loop. */
+const OPENING_FORCED_GRACE_MS = 10_000
 
 /* ------------------------------------------------------------------ */
 
@@ -82,6 +86,7 @@ interface RunRequest {
   frameAt?: number
   presented: boolean
   pace: OpeningPace
+  forced?: boolean
   backdropMarked?: boolean
   rendererMarked?: boolean
   warmed?: boolean
@@ -826,8 +831,21 @@ export class Game {
     request.needsPaint = false
     if (yieldDraw && !this.continuous) return
     try {
-      if (request.activeMs >= OPENING_TOTAL_BUDGET_MS) {
+      if (request.activeMs >= OPENING_TOTAL_BUDGET_MS && !request.forced) {
         graphicsTrace?.event('opening-timeout', `stage=${request.stage} activeMs=${Math.round(request.activeMs)}`)
+        // A stalled transfer is not a dead arena. Settle every gate onto its
+        // procedural fallback (plates, sky, GPU) so preparation completes on
+        // the Canvas path and the reveal fires on the next presented frame.
+        request.forced = true
+        if (this.continuous) {
+          expirePendingBridgePlates()
+          expirePendingBridgeSky()
+          this.renderer.fallbackBridgeOpening()
+        }
+        request.pace.reset()
+      }
+      if (request.forced && !request.presented && request.activeMs >= OPENING_TOTAL_BUDGET_MS + OPENING_FORCED_GRACE_MS) {
+        graphicsTrace?.event('opening-timeout', `forced stage=${request.stage} activeMs=${Math.round(request.activeMs)}`)
         if (this.continuous) {
           discardPendingBridgePlates()
           discardPendingBridgeSky()
@@ -883,7 +901,7 @@ export class Game {
       if (opening === false || document.hidden) { request.pace.reset(); return }
       const path = opening ? opening.tier === 'master' ? 'master-webgl2' : 'mobile-webgl2' : 'mobile-canvas'
       if (request.presented && (!this.bridgeFrameLive() || this.renderer.bridgePath !== path)) request.pace.reset()
-      if (this.continuous && request.pace.ready(now, performance.now()) && performance.now() - started < OPENING_MAX_GAP_MS) {
+      if (this.continuous && ((request.forced && request.presented) || request.pace.ready(now, performance.now())) && performance.now() - started < OPENING_MAX_GAP_MS) {
         graphicsTrace?.event('opening-paced', request.pace.slowFallback ? 'slow-complete-frame-fallback' : 'paced')
         markBoot('run-settled')
         if (this.openingCut) {

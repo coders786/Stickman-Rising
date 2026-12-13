@@ -3,6 +3,12 @@ import { graphicsTrace } from '../../debug/graphics-trace'
 // the loading screen forever. Never reveal from a timer or an incomplete frame.
 export const OPENING_MAX_GAP_MS = 100
 export const OPENING_SLOW_GRACE_MS = 1200
+/** Recency window for the slow-fallback reveal. A throttled compositor (an
+ * occluded preview pane still ticks rAF at ~1 Hz) never fits the 100 ms fast
+ * gap, but its latest complete frame IS the current display state — nothing
+ * newer will arrive until focus returns. Kept under the grace period so a
+ * genuinely stale frame still cannot qualify. */
+export const OPENING_SLOW_REVEAL_MS = 1100
 const PACED_INTERVALS = 2
 const SLOW_COMPLETE_FRAMES = 3
 
@@ -46,7 +52,7 @@ export class OpeningPace {
     if (gap > 0 && gap <= OPENING_MAX_GAP_MS && this.intervals >= PACED_INTERVALS) return true
     const sinceComplete = wall - this.lastComplete
     if (this.completeFrames >= SLOW_COMPLETE_FRAMES && wall - this.firstComplete >= OPENING_SLOW_GRACE_MS &&
-        sinceComplete > 0 && sinceComplete <= OPENING_MAX_GAP_MS) {
+        sinceComplete > 0 && sinceComplete <= OPENING_SLOW_REVEAL_MS) {
       this.slowFallback = true
       return true
     }

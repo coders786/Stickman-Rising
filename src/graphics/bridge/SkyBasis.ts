@@ -194,11 +194,16 @@ export function decodeSkyBasis(data: ArrayBuffer): SkyBasis {
 }
 
 let data: SkyBasis | null = null, transfer: AbortController | undefined, settled = false
+/** Same degradation scale as the plate transfers and the GL fallback: a
+ * stalled request that never resolves must settle the gate onto the
+ * procedural Canvas sky instead of holding the opening forever. */
+export const SKY_TRANSFER_DEADLINE_MS = 12_000
 /** Start during the attract painter or at Engage, whichever is earlier.
  * A missing/corrupt asset can still use the authored Canvas sky fallback. */
 export function bridgeSkyBasis(): SkyBasis | null {
   if (!settled && !transfer && typeof window !== 'undefined') {
     const request = transfer = new AbortController()
+    const timer = typeof setTimeout === 'function' ? setTimeout(() => request.abort(), SKY_TRANSFER_DEADLINE_MS) : null
     void fetch(SKY_BASIS_URL, { signal: request.signal }).then(r => {
       if (!r.ok) throw new Error(`sky basis HTTP ${r.status}`)
       return r.arrayBuffer()
@@ -207,6 +212,7 @@ export function bridgeSkyBasis(): SkyBasis | null {
     }).catch(error => {
       if (transfer === request) console.warn('Using procedural sky fallback:', error)
     }).finally(() => {
+      if (timer !== null) clearTimeout(timer)
       if (transfer === request) { transfer = undefined; settled = true }
     })
   }
@@ -217,6 +223,13 @@ export function discardPendingBridgeSky(): void {
   const request = transfer
   transfer = undefined
   request?.abort()
+}
+
+/** Run-budget expiry: stop waiting on a wedged transfer without restarting
+ * it — the authored Canvas sky takes over for this session. */
+export function expirePendingBridgeSky(): void {
+  discardPendingBridgeSky()
+  settled = true
 }
 
 export function bridgeSkyBasisSettled(): boolean {
