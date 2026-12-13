@@ -26,6 +26,20 @@ import { Swords, Trophy, Play, Settings as SettingsIcon, BookOpen, ChevronRight,
 
 /* ------------------------------------------------------------------ */
 
+/** Warm-start for the engine chunk.
+ *
+ * Requesting `@/game/game` at module scope means the browser starts
+ * downloading + compiling the whole game graph while it is STILL evaluating
+ * the page's initial script group (react-dom et al) and hydrating the menu.
+ * Previously the import only fired from the boot effect, i.e. serially AFTER
+ * hydration — every second of engine compile was dead time the menu spent
+ * showing "LOADING GAME CODE". With the warm start that cost overlaps the
+ * framework work the menu already has to wait for, so ENGAGE unlocks as soon
+ * as hydration completes instead of engine-load + construction afterwards.
+ * SSR must never touch the graph, hence the window guard. */
+const ENGINE_WARM: Promise<typeof import('@/game/game')> | null =
+  typeof window !== 'undefined' ? import('@/game/game') : null
+
 type Screen = 'title' | 'arsenal' | 'howto' | 'scores' | 'settings' | 'preparing' | 'playing' | 'paused' | 'gameover'
 
 /** Submission id without assuming a secure context.
@@ -174,8 +188,10 @@ export default function Home() {
 
       markBoot('engine-request')
       // The server-rendered menu doesn't depend on the engine or its art
-      // modules arriving in the initial script group.
-      const { Game } = await import('@/game/game')
+      // modules arriving in the initial script group. The request itself was
+      // already fired at module scope (ENGINE_WARM) so the chunk overlapped
+      // hydration; awaiting it here may resolve instantly.
+      const { Game } = await (ENGINE_WARM ?? import('@/game/game'))
       if (disposed) return
       markBoot('engine-module')
       const canvas = canvasRef.current

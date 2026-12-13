@@ -208,17 +208,33 @@ const SWEPT_EDGE_STEP = 10
  * sweeps wildly. Oldest samples are dropped first. */
 const SWEPT_EDGE_MAX = 480
 /** How long a recorded edge position stays "live" for hit purposes, in
- * seconds of swing clock. ~3 frames at 60Hz: long enough to bridge the
- * engine's 24fps stepped clip clock and any hitch, short enough that the
- * body flashing green always has the sword on it. */
-const SWEPT_EDGE_WINDOW = 0.08
+ * seconds of swing clock. ~6-7 frames at 60Hz: long enough to bridge the
+ * engine's 24fps stepped clip clock, a hitch, AND a coarse-tick pose that
+ * stepped over the window boundary between frames, while short enough that
+ * the body flashing green always has the sword on it. Widened from 0.08
+ * (3 frames) to 0.11 for hit forgiveness: at 0.08 a 20Hz tick could land the
+ * check 81ms after the last sample and the cut whiffed. */
+const SWEPT_EDGE_WINDOW = 0.11
 /** How far before the hit window the edge starts being recorded, so the very
  * first frame of the cut is not empty. A lead-in, not the anticipation. */
 const SWEPT_EDGE_LEAD = 0.02
 /** How long past the window the edge keeps being recorded, in seconds. One
  * coarse tick is ~0.05s at 20Hz; this guarantees the pose after the window is
- * always captured so the last in-window span is not left as a gap. */
-const SWEPT_EDGE_TAIL = 0.1
+ * always captured so the last in-window span is not left as a gap. 0.15
+ * covers up to three coarse ticks of follow-through, so the blade's real
+ * farthest reach (right AFTER the window closes) still feeds the sweep the
+ * hit test reads. */
+const SWEPT_EDGE_TAIL = 0.15
+/** How far PAST the authored `hit.end` the hit test still credits a cut, in
+ * seconds of clip time. The blade does not stop when the window closes: the
+ * follow-through is the fastest, most extended part of the swing, and a
+ * coarse-tick step can jump clean over `h.end` between checks (measured:
+ * 20Hz stepped animT 0.295 -> 0.354 with a window ending at 0.35). The
+ * sweep-volume gate still applies -- only edge samples recorded within
+ * SWEPT_EDGE_WINDOW of "now" count -- so a hit credited in grace time is
+ * still a blade that is genuinely ON the body, just a few frames of clip
+ * time after the author's nominal window. */
+const HIT_WINDOW_GRACE = 0.06
 /** How far back the opening tick of the hit window sweeps, in seconds.
  *
  * This is a DELIBERATE one-frame widening, not a general lookback, and it is
@@ -346,7 +362,7 @@ class SweptEdge {
    * green with no sword in sight. Measured before adding this gate, the 90th
    * percentile hit landed 71px from the live blade and the worst 116px; the
    * intended read is "the sword is touching it". */
-  hitsBody(e: { x: number; y: number; scale: number }, now: number, pad = 3, since = -Infinity): boolean {
+  hitsBody(e: { x: number; y: number; scale: number }, now: number, pad = 6, since = -Infinity): boolean {
     if (this.count === 0) return false
     const sc = e.scale
     const oldest = now - SWEPT_EDGE_WINDOW
@@ -372,7 +388,7 @@ function bladeHitsBody(
   hasPrev: boolean,
   prev: { bx: number; by: number; tx: number; ty: number },
   cur: { bx: number; by: number; tx: number; ty: number },
-  pad = 3,
+  pad = 6,
 ): boolean {
   const s = e.scale
   for (const sp of BODY_SPHERES) {
@@ -3087,7 +3103,7 @@ export class Player {
       this.prevBlade.tx = nowEdge.tx; this.prevBlade.ty = nowEdge.ty
       this.hasPrevBlade = true
     }
-    if (animT >= h.start && animT <= h.end) {
+    if (animT >= h.start && animT <= h.end + HIT_WINDOW_GRACE) {
       this.swingGlow = 1
       // Heavy attacks trade the lights' speed for force in both stances.
       // Apply the power budget at the shared runtime boundary so fists and
@@ -3162,8 +3178,8 @@ export class Player {
         const opening = !this.sweptEdge.openingDone
         const from = opening ? w.time - ANTICIPATION_SWEEP : Infinity
         const hit = dashCorridor
-          ? bladeHitsBody(e, usePrev, this.prevBlade, curSeg, h.pad ?? 3)
-          : this.sweptEdge.hitsBody(e, w.time, h.pad ?? 3, from)
+          ? bladeHitsBody(e, usePrev, this.prevBlade, curSeg, h.pad ?? 6)
+          : this.sweptEdge.hitsBody(e, w.time, h.pad ?? 6, from)
         if (hit) {
           a.hitMap.set(e.id, animT)
           const result = w.hitEnemy(e.id, this.blade, info)

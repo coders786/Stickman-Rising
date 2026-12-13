@@ -2407,6 +2407,17 @@ for(const m of Object.values(MOVES)){
 {const b=MOVES.sakugaBarrage,d=b.clip.dur
  b.hit={...b.hit,start:d*.08,end:d*.94,multiHit:(d*.94-d*.08)/5.5}
  b.cancel=Math.max(b.hit.end+.045,Math.min(b.cancel,d*.82))}
+/* OMEGA HORIZON PALM — the compressed clip's DRIVE drawings (slots .30→.46)
+ * sweep the palm across the near body BEFORE the contact hold at .46. A
+ * window anchored only on the contact beat therefore opened at .451 while
+ * the palm crossed body 1 at ~.38, and the only thing that could credit it
+ * was the opening tick's 0.08s lookback — which caught the crossing
+ * samples at some tick rates and missed them at others by 3ms (measured
+ * 60Hz body1=0, 90Hz body1=41, 120Hz=0, 144Hz/240Hz=41). Pull the window
+ * start back onto the drive so the crossing is INSIDE the window at every
+ * rate; the end keeps covering the contact beat and follow-through. */
+{const m=MOVES.omegaPalm
+ m.hit={...m.hit,start:m.clip.dur*.37}}
 
 /** Unarmed ULT — registered in ATTACKS as `ultPalm`; routed by
  * startUnarmedFinisher (grounded ultimate). Five confirmed contacts × 13

@@ -23,6 +23,7 @@
  * handle (window.__srShadow.clips) for evaluation and future wiring.
  */
 import type { AttackDef, AttackHit, AttackKind } from './attacks'
+import type { Traj3D } from './attacks'
 import { SHADOW_KICK_CLIPS, SHADOW_META, SHADOW_PUNCH_CLIPS } from '../anim/shadow-clips'
 import type { Clip } from '../anim/animator'
 import type { SfxName } from '../audio/audio'
@@ -54,6 +55,14 @@ interface FistSpec {
   sfx?: SfxName
   limb: 'left' | 'right'
   joint: 'hand' | 'foot' | 'elbow' | 'knee' | 'shoulder'
+  /** Declared sword-arm trajectory for the drawn-blade read (attacks.ts
+   * Traj3D). WITHOUT one, the arc solver derives its profile from the
+   * clip's own right-arm channels — and an empty-hand clip leaves that arm
+   * in GUARD, so the blade stays pitched near vertical (tip ~14px past the
+   * grip) and the move cannot cleave past body 2 (measured: shJab 2/5,
+   * shBacklash 2/5, shAxeCrescent 3/5 on the 26px pack). Declared trajs
+   * aim the edge forward through the strike. */
+  traj?: Traj3D
 }
 
 const SPECS: FistSpec[] = [
@@ -61,6 +70,11 @@ const SPECS: FistSpec[] = [
   {
     id: 'shJab', label: 'SNAP LEAD JAB', kind: 'light', requires: 'ground',
     clip: SHADOW_PUNCH_CLIPS.shJab, dmg: 8, kb: 110, stagger: 0.16, shake: 0.06,
+    // drawn-blade snap thrust: chamber up, level drive through the pack at
+    // CHEST band (78) — the torso band leaves the blade tip below the body
+    // spheres' mass; the chest band rides the kissaki through torso height,
+    // which is what actually reaches the 4th body of a tight pack.
+    traj: { a0: 1.30, a1: 0.08, y0: -0.18, y1: 0.12, e0: 0.5, e1: 0.96, band: 78 },
     chain: ['shCross', 'l1', 'launcher'], limb: 'left', joint: 'hand',
   },
   {
@@ -119,12 +133,19 @@ const SPECS: FistSpec[] = [
   {
     id: 'shBacklash', label: '360° BACKLASH HEEL', kind: 'spin', requires: 'ground',
     clip: SHADOW_KICK_CLIPS.shBacklash, dmg: 19, kb: 250, kbY: -50, stagger: 0.34, shake: 0.18, heavy: true,
+    // the heel wraps behind, the blade comes around level through the row
+    // (the spin pattern the charged sword set uses — a0 2.8 → a1 level,
+    // deep yaw wrap)
+    traj: { a0: 2.8, a1: 0.05, y0: -0.75, y1: 0.7, e0: 0.5, e1: 0.92, band: 48 },
     chain: ['l1'], limb: 'right', joint: 'foot', sfx: 'swingHeavy',
   },
   {
     id: 'shAxeCrescent', label: 'AXE CRESCENT SLAM', kind: 'heavy', requires: 'ground',
     clip: SHADOW_KICK_CLIPS.shAxeCrescent, dmg: 21, kb: 230, kbY: 90, stagger: 0.38, shake: 0.22,
     heavy: true, breakGuard: true, chain: ['l1', 'h1'], limb: 'right', joint: 'foot', sfx: 'swingHeavy',
+    // overhead axe: blade raised past vertical, then driven down through
+    // the pack at chest height
+    traj: { a0: -1.15, a1: 0.85, y0: -0.38, y1: 0.42, e0: 0.5, e1: 0.98, band: 52 },
   },
 ]
 
@@ -162,6 +183,7 @@ function buildDef(s: FistSpec): AttackDef {
     clip: s.clip,
     hit,
     trail,
+    traj: s.traj,
     swingSfx: {
       t: Math.max(0.02, trail.start - 0.03),
       name: (s.sfx ?? (s.heavy ? 'swingHeavy' : 'swing')) as SfxName,

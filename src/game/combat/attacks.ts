@@ -1962,6 +1962,11 @@ const ROOT_MOTION: Record<string, ReadonlyArray<{ t: number; x: number }>> = {
   stormFront: [{t:0,x:0},{t:.12,x:1},{t:.2,x:16},{t:.3,x:43},{t:.5,x:61}],
   a4: [{t:0,x:0},{t:.05,x:5},{t:.11,x:28},{t:.19,x:52},{t:.3,x:58}],
   powerSlash: [{t:0,x:0},{t:.035,x:1},{t:.08,x:28},{t:.14,x:68},{t:.3,x:118},{t:.52,x:136}],
+  /* The Shadow fist set's snap jab: the whole clip is 0.105s, so the
+   * declared traj's arm extension alone tops out ~85px of tip — not enough
+   * for the far bodies of a 26px pack. The reference jab STEPS with the
+   * punch; the root slide is that step (a4 uses the same device). */
+  shJab: [{t:0,x:0},{t:.03,x:3},{t:.06,x:18},{t:.09,x:34},{t:.105,x:40}],
 }
 for (const [id, curve] of Object.entries(ROOT_MOTION)) {
   if (ATTACKS[id]) ATTACKS[id].rootMotion = curve
